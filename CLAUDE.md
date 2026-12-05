@@ -46,11 +46,12 @@ Accounts & Roles · Catalog & Discovery (license terms) · Seller Workspace · S
 ## 2b. Cấu hình agent (hiện chỉ cho Claude Code)
 
 - `.claude/skills/` và `.claude/agents/` — đã tạo thư mục, **chưa có nội dung** (làm sau).
-- `.claude/hooks/DVR_Hook.py` — PreToolUse hook (Bash, PowerShell, GitHub MCP), gắn trong `.claude/settings.json`. Chặn agent:
-  - mọi thao tác **ghi lên GitHub**: `git push`, `gh` không phải lệnh chỉ đọc (create/edit/delete/close/comment/release/secret…), `gh api` khác GET, HTTP POST/PUT/PATCH/DELETE tới github.com, GitHub MCP tool không phải get/list/search/read/view;
-  - **merge**: `git merge`, `git pull` (trừ `--ff-only`), `gh pr merge`;
-  - **stage/commit file env/secret** (`.env*`, `*.pem`, `*.key`, `credentials*`, `appsettings.Production.json`…; cho phép `.env.example`).
-  - Fail closed: input lỗi hoặc hook lỗi → chặn. Push, merge, tạo PR do **người** làm.
+- `.claude/hooks/DVR_Hook.py` — PreToolUse hook (Bash, PowerShell), gắn trong `.claude/settings.json`. Chỉ chặn các dạng lệnh "tất cả" / phá huỷ:
+  - **push all / ép / xoá nhánh**: `git push --all | --mirror | -f | --force | --force-with-lease | --delete`, refspec `:nhánh` / `+nhánh`;
+  - **xoá hết**: xoá đệ quy `.`, `*`, `..`, `~`, `/`, ổ đĩa, `$HOME` (`rm -r`, `Remove-Item -Recurse`, `rmdir /s`, `del /s`); `git clean -d / -x`;
+  - **commit tất cả**: `git add -A | . | * | --all | -u`, `git commit -a | --all` → agent phải **stage từng file theo đường dẫn**;
+  - **env/secret**: stage/commit `.env*`, `*.pem`, `*.key`, `credentials*`, `appsettings.Production.json`… (cho phép `.env.example`).
+  - Push một nhánh, tạo/merge PR, `git merge/pull`, `gh` được phép. Fail closed: input lỗi hoặc hook lỗi → chặn.
 - Hook cần `python` trên PATH. Codex / Antigravity chưa cấu hình — sẽ làm sau.
 
 ## 3a. Chiến lược test (đã thống nhất 05/12/2026)
