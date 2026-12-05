@@ -35,6 +35,9 @@ appsettings.Local.json
 docs/SP27_LeThiBichTra_DEVORA.docx
 docs/**/*_private*
 docs/**/*Private*
+# Internal DB docs (design review + member guide) — shared on the team drive, not here.
+docs/db/*.md
+docs/db/*.docx
 
 # ---------- Claude Code / AI agents (personal, not shared) ----------
 CLAUDE.local.md
