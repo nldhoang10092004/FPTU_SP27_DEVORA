@@ -1,0 +1,39 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.3 ranksep=0.5]; node[fontname="Helvetica" fontsize=10 shape=box style="filled" fillcolor="#FFFFFF"]; edge[color="#555555" arrowsize=0.6];
+subgraph cluster_5114308728958515059 { label="Seller Center"; style="rounded,filled"; fillcolor="#F4F4F4"; color="#AAAAAA"; fontsize=11;
+"SC-29"[label="SC-29\nOpen Seller Shop" ];
+"SC-30"[label="SC-30\nSeller Dashboard" ];
+"SC-31"[label="SC-31\nMy Products" ];
+"SC-32"[label="SC-32\nProduct Editor" ];
+"SC-33"[label="SC-33\nProduct Versions" ];
+"SC-34"[label="SC-34\nSales Orders" ];
+"SC-35"[label="SC-35\nSeller Balance" ];
+"SC-36"[label="SC-36\nShop Settings" ];
+"SC-37"[label="SC-37\nSeller Verification" ];
+"SC-38"[label="SC-38\nBrowse Requests" ];
+"SC-39"[label="SC-39\nMy Bids" ];
+}
+subgraph cluster_8613608655571724596 { label="Shared"; style="rounded,filled"; fillcolor="#F4F4F4"; color="#AAAAAA"; fontsize=11;
+"SC-24"[label="SC-24\nRequest Details" ];
+"SC-25"[label="SC-25\nContract Details" ];
+"SC-21"[label="SC-21\nDispute Details" ];
+"SC-15"[label="SC-15\nMessages" ];
+"SC-03"[label="SC-03\nProduct Details" ];
+}
+"SC-29"->"SC-30";
+"SC-30"->"SC-31";
+"SC-31"->"SC-32";
+"SC-32"->"SC-33";
+"SC-31"->"SC-03";
+"SC-30"->"SC-34";
+"SC-30"->"SC-35";
+"SC-30"->"SC-36";
+"SC-30"->"SC-37";
+"SC-30"->"SC-38";
+"SC-38"->"SC-24";
+"SC-30"->"SC-39";
+"SC-39"->"SC-24";
+"SC-39"->"SC-25";
+"SC-34"->"SC-21";
+"SC-34"->"SC-15";
+"SC-25"->"SC-21";
+}

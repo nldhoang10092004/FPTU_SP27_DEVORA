@@ -1,0 +1,26 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.4 ranksep=0.7]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFE8E1" color="#C00000"]; edge[fontname="Helvetica" fontsize=9];
+i[shape=circle style=filled fillcolor=black label="" width=0.2];
+PROPOSED[];
+AGREED[];
+AWAITING_PAYMENT[];
+FUNDED[];
+DELIVERED[];
+REVISION_REQUESTED[];
+ACCEPTED[peripheries=2];
+DISPUTED[];
+CANCELLED[peripheries=2];
+i->PROPOSED;
+PROPOSED->AGREED[label="both parties agree"];
+AGREED->AWAITING_PAYMENT[label="buyer starts payment"];
+AWAITING_PAYMENT->AGREED[label="link expired / cancelled"];
+AWAITING_PAYMENT->FUNDED[label="verified webhook"];
+FUNDED->DELIVERED[label="delivery scanned CLEAN"];
+DELIVERED->REVISION_REQUESTED[label="revision (≤ limit)"];
+REVISION_REQUESTED->DELIVERED[label="new delivery"];
+DELIVERED->ACCEPTED[label="buyer accepts /\nauto-release"];
+DELIVERED->DISPUTED[label="buyer disputes"];
+FUNDED->DISPUTED[label="overdue → dispute"];
+DISPUTED->ACCEPTED[label="admin: release"];
+PROPOSED->CANCELLED[label="contract cancelled"];
+AGREED->CANCELLED[label="contract cancelled"];
+}

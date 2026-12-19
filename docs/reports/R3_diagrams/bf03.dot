@@ -1,0 +1,35 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.35 ranksep=0.45 newrank=true]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFFFFF"]; edge[fontname="Helvetica" fontsize=9];
+subgraph cluster_b { label="Buyer"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+st[shape=circle style=filled fillcolor=black label="" width=0.25];
+b1[label="Open dispute\n(reason + evidence)"];
+b2[label="Discuss & add\nevidence"];
+}
+subgraph cluster_s { label="DEVORA System"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+s1[label="Hold → DISPUTED\n(same transaction)"];
+s2[label="Release to seller\n(RESOLVED_RELEASE)"];
+s3[label="Refund → REFUND_PENDING\n(RESOLVED_REFUND)"];
+s4[label="Hold REFUNDED,\nlicense revoked"];
+en[shape=doublecircle style=filled fillcolor=black label="" width=0.2];
+}
+subgraph cluster_sl { label="Seller"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+sl1[label="Reply & upload\nevidence"];
+}
+subgraph cluster_a { label="Admin"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+a1[label="Review snapshot, scans,\ndownload log, evidence"];
+d1[shape=diamond style=filled fillcolor="#FFF2CC" label="Decision"];
+a2[label="Confirm external\nrefund reference"];
+}
+st->b1[label=""];
+b1->s1[label=""];
+s1->sl1[label=""];
+s1->b2[label=""];
+sl1->a1[label=""];
+b2->a1[label=""];
+a1->d1[label=""];
+d1->s2[label="release"];
+d1->s3[label="refund"];
+s3->a2[label=""];
+a2->s4[label=""];
+s2->en[label=""];
+s4->en[label=""];
+}
