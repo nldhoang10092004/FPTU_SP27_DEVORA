@@ -1,7 +1,7 @@
 -- =============================================================================
 -- DEVORA — bootstrap DB dùng chung (dev) trên VPS
 -- Tạo: database `devora`, 6 role đăng nhập + group `devora_team`, 6 schema, extension, quyền.
--- KHÔNG tạo bảng nghiệp vụ: bảng của schema `devora` chỉ tạo bằng EF Core migrations.
+-- KHÔNG tạo bảng nghiệp vụ: bảng của mọi schema tạo bằng schema.sql (DB-first, không dùng EF Core migrations — DVR-25).
 -- KHÔNG chứa mật khẩu (repo public). Truyền qua biến psql, ví dụ:
 --
 --   sudo -u postgres psql -v ON_ERROR_STOP=1 \

@@ -101,11 +101,11 @@ Accounts & Roles · Catalog & Discovery (license terms) · Seller Workspace · S
 
 **Kỹ thuật / quy trình**
 - Thiết kế domain model + state machine (order, escrow, dispute, refund, custom request, milestone, bid, moderation) **ngay ở pha Design** trước khi code.
-- Một cơ chế migration duy nhất có version (EF Core migrations).
+- **DB-first** (quyết định của Leader 19/12/2026, ghi ở DVR-25): `docs/db/schema.sql` là nguồn sự thật duy nhất cho cấu trúc bảng; **không dùng EF Core migrations, không `EnsureCreated()`**. Entity trong `be/src/Devora.Data/Entities` sinh lại bằng `be/scripts/scaffold-db.ps1` — không sửa tay, phần bổ sung đặt ở `Devora.Data/Extensions`. Đổi bảng: thử trên schema cá nhân → sửa `schema.sql` trong PR → Leader áp lên schema `devora` rồi scaffold lại. Integration test tạo DB bằng chính `schema.sql` (container pgvector cùng major version với DB dev dùng chung).
 - Integration test chạy trên DB thật cách ly (guard chống chạy vào production), fake cổng thanh toán/SMTP. Thiết kế sớm bộ test nhất quán tiền (webhook trùng/đảo thứ tự, release đồng thời, dispute đồng thời...).
 - Không bao giờ commit secrets (demo từng lộ API key); secret scanning trong CI. Cấu hình lint ignore generated output ngay từ đầu.
 - Tách dữ liệu demo khỏi dữ liệu thật; không seed review/doanh số giả, không ép PAID bằng SQL, không giả kết quả quét sạch.
-- Chốt ngôn ngữ UI (i18n) với nhóm/GVHD ngay đầu kỳ.
+- Ngôn ngữ UI: **song ngữ Việt + Anh** trên web và Android (quyết định 19/12/2026, DVR-25); mặc định tiếng Việt, có nút VI | EN; mọi chuỗi giao diện nằm trong hai từ điển `vi`/`en` cùng bộ khoá, không hard-code trong component.
 - Thứ tự cắt giảm khi thiếu thời gian: phần tiền, file, dispute **không bao giờ** hạ dưới tiêu chí nghiệm thu.
 
 ## 3c. Mở rộng tương lai (ngoài phạm vi đã đăng ký)
@@ -148,6 +148,16 @@ Chỉ làm khi phạm vi chính đã nghiệm thu và nhóm/GVHD đồng ý; khi
 - Bật **time tracking** (Original Estimate / Remaining) — mặc định bị ẩn, phải cấu hình cho issue type. Hội đồng phải nhìn board là thấy ai làm gì, ước lượng bao nhiêu giờ trong khoảng thời gian bất kỳ.
 - Cập nhật trạng thái hằng ngày; chụp board/burndown đưa vào R2 và slide.
 - Commit/PR ghi Jira key, ví dụ `DVR-123: implement escrow release job`.
+- **Đặt tên nhánh** theo loại việc, dạng `<loại>/DVR-123-ten-ngan` (kebab-case, không dấu), luôn tách từ `main` mới nhất:
+
+  | Loại việc | Tiền tố | Ví dụ |
+  |---|---|---|
+  | Code mới (tính năng, skeleton, test, CI) | `feature/` | `feature/DVR-44-be-skeleton` |
+  | Sửa bug | `fixbug/` | `fixbug/DVR-130-duplicate-webhook-order` |
+  | Tạo / sửa tài liệu (R1–R7, CLAUDE.md, docs/) | `doc/` | `doc/DVR-34-r3-srs` |
+  | Sửa tool / skill / hook / agent của Claude (`.claude/`) | `tool/` | `tool/doc-review-skill` |
+
+  Có Jira issue thì bắt buộc ghi key trong tên nhánh; nhánh `tool/` không có issue thì chỉ cần tên ngắn.
 
 ### 4.4. Nhịp làm việc
 - Daily stand-up (vd. Discord, thread tên `YYYY-MM-DD`): **DONE / DOING (estimate, remain, ngày xong) / ISSUE (hành động, ngày) / NEXT**, mỗi mục kèm Jira ID.
