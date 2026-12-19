@@ -1,0 +1,38 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.3 ranksep=0.5]; node[fontname="Helvetica" fontsize=10 shape=box style="filled" fillcolor="#FFFFFF"]; edge[color="#555555" arrowsize=0.6];
+subgraph cluster_747531158258425505 { label="Admin"; style="rounded,filled"; fillcolor="#F4F4F4"; color="#AAAAAA"; fontsize=11;
+"SC-40"[label="SC-40\nAdmin Dashboard" ];
+"SC-41"[label="SC-41\nUser Management" ];
+"SC-42"[label="SC-42\nVerification Queue" ];
+"SC-43"[label="SC-43\nListing Review Queue" ];
+"SC-44"[label="SC-44\nModeration Queue & Case" ];
+"SC-45"[label="SC-45\nDispute Management" ];
+"SC-46"[label="SC-46\nRefunds" ];
+"SC-47"[label="SC-47\nPayment Reconciliation" ];
+"SC-48"[label="SC-48\nEscrow & Ledger" ];
+"SC-49"[label="SC-49\nAudit Log" ];
+"SC-50"[label="SC-50\nDownload Log" ];
+"SC-51"[label="SC-51\nCategories & Tags" ];
+"SC-52"[label="SC-52\nPlatform Settings" ];
+"SC-53"[label="SC-53\nKnowledge Base" ];
+"SC-54"[label="SC-54\nSupport Tickets (Admin)" ];
+}
+subgraph cluster_8613608655571724596 { label="Shared"; style="rounded,filled"; fillcolor="#F4F4F4"; color="#AAAAAA"; fontsize=11;
+"SC-21"[label="SC-21\nDispute Details" ];
+}
+"SC-40"->"SC-41";
+"SC-40"->"SC-42";
+"SC-40"->"SC-43";
+"SC-40"->"SC-44";
+"SC-40"->"SC-45";
+"SC-40"->"SC-46";
+"SC-40"->"SC-47";
+"SC-40"->"SC-48";
+"SC-40"->"SC-49";
+"SC-40"->"SC-51";
+"SC-40"->"SC-52";
+"SC-40"->"SC-53";
+"SC-40"->"SC-54";
+"SC-45"->"SC-21";
+"SC-21"->"SC-50";
+"SC-21"->"SC-46";
+}

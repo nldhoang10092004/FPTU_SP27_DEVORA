@@ -1,0 +1,16 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.4 ranksep=0.7]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFE8E1" color="#C00000"]; edge[fontname="Helvetica" fontsize=9];
+i[shape=circle style=filled fillcolor=black label="" width=0.2];
+HOLDING[];
+DISPUTED[];
+RELEASED[peripheries=2];
+REFUND_PENDING[];
+REFUNDED[peripheries=2];
+CANCELLED[peripheries=2];
+i->HOLDING;
+HOLDING->RELEASED[label="buyer accepts /\ndeadline passes"];
+HOLDING->DISPUTED[label="buyer opens dispute"];
+DISPUTED->RELEASED[label="admin: release"];
+DISPUTED->REFUND_PENDING[label="admin: refund"];
+REFUND_PENDING->REFUNDED[label="external refund\nconfirmed"];
+HOLDING->CANCELLED[label="contract cancelled\nbefore delivery"];
+}

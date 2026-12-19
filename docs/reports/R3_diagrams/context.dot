@@ -1,0 +1,23 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.5 ranksep=1.3 bgcolor=white];
+node[fontname="Helvetica" fontsize=11 shape=box style="rounded,filled" fillcolor="#F2F2F2" color="#555555"];
+edge[fontname="Helvetica" fontsize=9 color="#444444"];
+sys[label="DEVORA\nDigital Solutions\nMarketplace\n(Web + Android)" shape=circle style=filled fillcolor="#FFE8E1" color="#C00000" fontsize=13 width=2.3 fixedsize=true];
+subgraph cluster_h { style=invis; Guest; Buyer; Seller; Admin; }
+subgraph cluster_e { style=invis; SePay[label="SePay\n(payment gateway, sandbox)"]; Google[label="Google Identity"]; Email[label="Email Service (SMTP)"]; ClamAV[label="ClamAV Scanner"]; AI[label="AI Provider\n(LLM + embeddings)"]; Expo[label="Expo Push Service"]; S3[label="Object Storage\n(S3-compatible)"]; }
+Guest -> sys [label="browse, search, register,\nsign in, chatbot question"];
+sys -> Guest [label="catalog, product pages,\nchatbot answers"];
+Buyer -> sys [label="checkout, accept, dispute,\nrequests, award, fund, review"];
+sys -> Buyer [label="payment QR, orders, files,\nnotifications"];
+Seller -> sys [label="products, versions, bids,\nmilestone deliveries"];
+sys -> Seller [label="orders, balance,\nrequests, notifications"];
+Admin -> sys [label="verifications, reviews, moderation,\ndispute decisions, refunds, settings"];
+sys -> Admin [label="queues, dashboards,\naudit and ledger data"];
+sys -> SePay [label="payment request,\ntransaction look-up"];
+SePay -> sys [label="signed webhook"];
+sys -> Google [label="OAuth request"]; Google -> sys [label="ID token"];
+sys -> Email [label="OTP, notification emails"];
+sys -> ClamAV [label="uploaded files"]; ClamAV -> sys [label="scan result"];
+sys -> AI [label="masked text"]; AI -> sys [label="drafts, answers,\nembeddings"];
+sys -> Expo [label="push messages"];
+sys -> S3 [label="store files,\npresign URLs"];
+}

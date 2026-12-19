@@ -1,0 +1,21 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.4 ranksep=0.7]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFE8E1" color="#C00000"]; edge[fontname="Helvetica" fontsize=9];
+i[shape=circle style=filled fillcolor=black label="" width=0.2];
+DRAFT[];
+PENDING_SCAN[];
+PENDING_REVIEW[];
+PUBLISHED[];
+SUSPENDED[];
+ARCHIVED[peripheries=2];
+i->DRAFT;
+DRAFT->PENDING_SCAN[label="submit (version scanning)"];
+DRAFT->PENDING_REVIEW[label="submit (version READY)"];
+PENDING_SCAN->PENDING_REVIEW[label="scan CLEAN"];
+PENDING_SCAN->DRAFT[label="scan INFECTED"];
+PENDING_REVIEW->PUBLISHED[label="admin approves"];
+PENDING_REVIEW->DRAFT[label="admin rejects"];
+PUBLISHED->PENDING_REVIEW[label="reviewed fields edited"];
+PUBLISHED->SUSPENDED[label="moderation"];
+SUSPENDED->PUBLISHED[label="appeal accepted"];
+PUBLISHED->ARCHIVED[label="seller archives"];
+DRAFT->ARCHIVED[label="seller archives"];
+}

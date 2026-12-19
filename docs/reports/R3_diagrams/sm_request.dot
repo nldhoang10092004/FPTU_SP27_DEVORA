@@ -1,0 +1,16 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.4 ranksep=0.7]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFE8E1" color="#C00000"]; edge[fontname="Helvetica" fontsize=9];
+i[shape=circle style=filled fillcolor=black label="" width=0.2];
+OPEN[];
+CLOSED[];
+AWARDED[peripheries=2];
+CANCELLED[peripheries=2];
+EXPIRED[peripheries=2];
+i->OPEN;
+OPEN->CLOSED[label="buyer closes early /\nclosing time with bids"];
+OPEN->AWARDED[label="buyer awards bid"];
+CLOSED->AWARDED[label="buyer awards bid"];
+OPEN->CANCELLED[label="buyer cancels"];
+CLOSED->CANCELLED[label="buyer cancels"];
+OPEN->EXPIRED[label="closing time, no bid"];
+CLOSED->EXPIRED[label="not awarded in 14 days"];
+}

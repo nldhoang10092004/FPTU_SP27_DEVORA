@@ -1,0 +1,11 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.4 ranksep=0.7]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFE8E1" color="#C00000"]; edge[fontname="Helvetica" fontsize=9];
+i[shape=circle style=filled fillcolor=black label="" width=0.2];
+OPEN[];
+UNDER_REVIEW[];
+RESOLVED_RELEASE[peripheries=2];
+RESOLVED_REFUND[peripheries=2];
+i->OPEN;
+OPEN->UNDER_REVIEW[label="admin takes case"];
+UNDER_REVIEW->RESOLVED_RELEASE[label="decide: release"];
+UNDER_REVIEW->RESOLVED_REFUND[label="decide: refund"];
+}

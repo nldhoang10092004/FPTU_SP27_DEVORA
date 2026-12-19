@@ -1,0 +1,44 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.35 ranksep=0.45 newrank=true]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFFFFF"]; edge[fontname="Helvetica" fontsize=9];
+subgraph cluster_b { label="Buyer"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+st[shape=circle style=filled fillcolor=black label="" width=0.25];
+b1[label="Find product\n(browse / search)"];
+b2[label="Buy now"];
+b3[label="Transfer money"];
+b4[label="Download scanned files\n(logged)"];
+d1[shape=diamond style=filled fillcolor="#FFF2CC" label="Files OK?"];
+b5[label="Accept order"];
+b6[label="Open dispute\n(BF-03)"];
+b7[label="Review product"];
+en[shape=doublecircle style=filled fillcolor=black label="" width=0.2];
+}
+subgraph cluster_s { label="DEVORA System"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+s1[label="Save payment attempt\n(price + fee snapshot)"];
+s2[label="Show QR / link\n(expires 24 h)"];
+s3[label="Verify & match;\ncreate 1 order +\nescrow hold (48 h)"];
+s4[label="Release once to\nseller balance (net)"];
+s5[label="Auto-release at\ndeadline"];
+}
+subgraph cluster_p { label="SePay"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+p1[label="Send signed webhook"];
+}
+subgraph cluster_sl { label="Seller"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+sl1[label="Receive balance\n& notification"];
+}
+st->b1[label=""];
+b1->b2[label=""];
+b2->s1[label=""];
+s1->s2[label=""];
+s2->b3[label=""];
+b3->p1[label=""];
+p1->s3[label=""];
+s3->b4[label=""];
+b4->d1[label=""];
+d1->b5[label="yes"];
+d1->b6[label="no"];
+b5->s4[label=""];
+d1->s5[label="no action"];
+s5->s4[label=""];
+s4->sl1[label=""];
+s4->b7[label=""];
+b7->en[label=""];
+}

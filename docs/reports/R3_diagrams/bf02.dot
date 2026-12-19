@@ -1,0 +1,41 @@
+digraph G { graph[fontname="Helvetica" rankdir=LR nodesep=0.35 ranksep=0.45 newrank=true]; node[fontname="Helvetica" fontsize=10 shape=box style="rounded,filled" fillcolor="#FFFFFF"]; edge[fontname="Helvetica" fontsize=9];
+subgraph cluster_b { label="Buyer"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+st[shape=circle style=filled fillcolor=black label="" width=0.25];
+b1[label="Post request\n(optional AI draft)"];
+b2[label="Compare & award bid"];
+x1[label="Propose / agree\nmilestones"];
+b3[label="Fund milestone\n(SePay → escrow)"];
+d1[shape=diamond style=filled fillcolor="#FFF2CC" label="Meets criteria?"];
+b4[label="Accept → release"];
+b5[label="Request revision\n(≤ 2)"];
+b6[label="Open dispute"];
+en[shape=doublecircle style=filled fillcolor=black label="" width=0.2];
+}
+subgraph cluster_s { label="DEVORA System"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+s1[label="Create contract\n(terms snapshot)"];
+d2[shape=diamond style=filled fillcolor="#FFF2CC" label="More milestones?"];
+s2[label="Contract COMPLETED"];
+}
+subgraph cluster_sl { label="Seller"; style="filled"; fillcolor="#F7F7F7"; color="#999999"; fontsize=12;
+sl1[label="Submit bid;\nlower price only"];
+x2[label="Agree milestones"];
+sl2[label="Deliver files\n(scanned)"];
+}
+st->b1[label=""];
+b1->sl1[label=""];
+sl1->b2[label=""];
+b2->s1[label=""];
+s1->x1[label=""];
+x1->x2[label=""];
+x2->b3[label=""];
+b3->sl2[label=""];
+sl2->d1[label=""];
+d1->b4[label="yes"];
+d1->b5[label="no"];
+b5->sl2[label=""];
+d1->b6[label="limit reached"];
+b4->d2[label=""];
+d2->b3[label="yes"];
+d2->s2[label="no"];
+s2->en[label=""];
+}
