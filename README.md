@@ -22,7 +22,7 @@ Source code folders will be added in Sprint 1.
 ## Conventions
 
 - Task tracking: Jira project **DVR** (single source of truth for tasks)
-- Branch: `feature/DVR-123-short-name` · Commit: `DVR-123: message` · PR title contains the Jira key, at least one review
+- Branch: `feature/` (new code) · `fixbug/` (bug fix) · `doc/` (documents) · `tool/` (Claude tools/skills/hooks), e.g. `feature/DVR-123-short-name` · Commit: `DVR-123: message` · PR title contains the Jira key, at least one review
 - Never commit secrets (`.env`, keys, production settings). `DVR_Hook.py` blocks AI agents from pushing, merging, changing GitHub, or committing secret files.
 
 ## Team

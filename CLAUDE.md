@@ -148,6 +148,16 @@ Chỉ làm khi phạm vi chính đã nghiệm thu và nhóm/GVHD đồng ý; khi
 - Bật **time tracking** (Original Estimate / Remaining) — mặc định bị ẩn, phải cấu hình cho issue type. Hội đồng phải nhìn board là thấy ai làm gì, ước lượng bao nhiêu giờ trong khoảng thời gian bất kỳ.
 - Cập nhật trạng thái hằng ngày; chụp board/burndown đưa vào R2 và slide.
 - Commit/PR ghi Jira key, ví dụ `DVR-123: implement escrow release job`.
+- **Đặt tên nhánh** theo loại việc, dạng `<loại>/DVR-123-ten-ngan` (kebab-case, không dấu), luôn tách từ `main` mới nhất:
+
+  | Loại việc | Tiền tố | Ví dụ |
+  |---|---|---|
+  | Code mới (tính năng, skeleton, test, CI) | `feature/` | `feature/DVR-44-be-skeleton` |
+  | Sửa bug | `fixbug/` | `fixbug/DVR-130-duplicate-webhook-order` |
+  | Tạo / sửa tài liệu (R1–R7, CLAUDE.md, docs/) | `doc/` | `doc/DVR-34-r3-srs` |
+  | Sửa tool / skill / hook / agent của Claude (`.claude/`) | `tool/` | `tool/doc-review-skill` |
+
+  Có Jira issue thì bắt buộc ghi key trong tên nhánh; nhánh `tool/` không có issue thì chỉ cần tên ngắn.
 
 ### 4.4. Nhịp làm việc
 - Daily stand-up (vd. Discord, thread tên `YYYY-MM-DD`): **DONE / DOING (estimate, remain, ngày xong) / ISSUE (hành động, ngày) / NEXT**, mỗi mục kèm Jira ID.
