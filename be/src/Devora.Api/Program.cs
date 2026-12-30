@@ -1,9 +1,13 @@
+using Devora.Api.Extensions;
 using Devora.Data;
+using Devora.Repositories;
+using Devora.Services;
 using Microsoft.EntityFrameworkCore;
+using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Host.UseStructuredLogging();
 
 // Connection string lấy từ user-secrets / biến môi trường (ConnectionStrings__DevoraDb), không ghi vào appsettings.
 // Không chỉ định schema: search_path của tài khoản DB quyết định schema.
@@ -12,22 +16,34 @@ builder.Services.AddDbContext<DevoraDbContext>(options =>
         builder.Configuration.GetConnectionString("DevoraDb"),
         npgsql => npgsql.UseVector()));
 
+builder.Services.AddRepositories();
+builder.Services.AddServices();
+
 builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddProblemDetails();
+builder.Services.AddFrontendCors(builder.Configuration);
+builder.Services.AddApiHealthChecks();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-
+// Middleware order matters: the exception handler must wrap everything after it.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
-
+app.UseCors(CorsExtensions.FrontendPolicy);
 app.UseAuthorization();
 
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi(); // /openapi/v1.json
+}
+
+app.MapApiHealthChecks();
 app.MapControllers();
 
 app.Run();
+
+// Makes the generated Program class visible to WebApplicationFactory<Program> in the integration tests.
+public partial class Program;
