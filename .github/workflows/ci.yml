@@ -106,3 +106,12 @@ jobs:
       # --redact: the repository is public, so a found secret must not appear in the log.
       - name: Scan full history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
+      - name: Throwaway - gitleaks must report a fake key generated at run time
+        run: |
+          mkdir "$RUNNER_TEMP/fake"
+          prefix="gh"; prefix="${prefix}p_"
+          echo "token = \"${prefix}$(openssl rand -hex 18)\"" > "$RUNNER_TEMP/fake/config.txt"
+          if "$RUNNER_TEMP/gitleaks" dir --redact --verbose "$RUNNER_TEMP/fake"; then
+            echo "FAKE KEY NOT DETECTED"; exit 1
+          fi
+          echo "FAKE KEY DETECTED"
