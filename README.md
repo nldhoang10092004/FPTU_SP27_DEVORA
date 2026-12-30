@@ -1,5 +1,7 @@
 # DEVORA (DVR)
 
+[![CI](https://github.com/nldhoang10092004/FPTU_SP27_DEVORA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nldhoang10092004/FPTU_SP27_DEVORA/actions/workflows/ci.yml)
+
 **An AI-Assisted Digital Solutions Marketplace with Escrow-Based Transaction Protection**
 FPT University Da Nang · SEP490 Capstone Project · SP27 (01/2027 – 04/2027)
 
