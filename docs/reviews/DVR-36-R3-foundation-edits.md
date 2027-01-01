@@ -5,13 +5,13 @@
 
 ## 1. Updated Diagrams (`docs/reports/R3_diagrams/`)
 
-Redrawn in editable draw.io format (`.drawio`) and rendered as high-resolution PNGs (`.png`, 2× crisp):
+Redrawn in **pure black & white / monochrome BPMN 2.0** (laser-print ready, editable `.drawio` XML + 2× crisp `.png`) and verified with automated geometry/XML QC (`0 errors, 0 warnings` across all 3 diagrams) plus manual visual & logic audit:
 
-| Figure | Files | Key updates |
-|---|---|---|
-| Fig. 2 — BF-01 Buy a Ready-Made Product | `bf01.drawio`, `bf01.png` | BPMN swimlanes (Buyer, DEVORA System, SePay Sandbox, Seller); explicit 24 h payment link vs 48 h escrow hold; verified webhook only; return URL never marks PAID; append-only net release; no auto bank payout. |
-| Fig. 3 — BF-02 Custom Request with Milestones | `bf02.drawio`, `bf02.png` | BPMN swimlanes (Buyer, DEVORA System, Seller `VERIFIED`); aligned with R1 (`VERIFIED` seller only); optional AI draft only; max 2 revisions; overdue milestones noted; clean loop back to next milestone. |
-| Fig. 4 — BF-03 Dispute and Refund Resolution | `bf03.drawio`, `bf03.png` | BPMN swimlanes (Buyer, DEVORA System, Seller, Admin); atomic `DISPUTED` lock in same tx; no partial split; no AI decision; `REFUND_PENDING → REFUNDED` only after external refund reference is confirmed; license revoked on refund. |
+| Figure | Files | Nodes / Edges | Key BPMN 2.0 & logic upgrades |
+|---|---|---|---|
+| Fig. 2 — BF-01 Buy a Ready-Made Product | `bf01.drawio`, `bf01.png` | 28 / 29 | Swimlanes (Buyer, DEVORA System, SePay Sandbox, Seller); **24 h unpaid expiry** branch (`EXPIRED`, no order); **webhook verification & idempotency** branch (`Dup: 200 OK no-op` / `Bad: log UNMATCHED`); **48 h timer event** for Hangfire auto-release; **parallel split (`+`)** to Seller credit & Buyer completion/review; dashed BPMN message flows (open circle → hollow arrow). |
+| Fig. 3 — BF-02 Custom Request with Milestones | `bf02.drawio`, `bf02.png` | 21 / 22 | Swimlanes (Buyer, DEVORA System, Seller `VERIFIED`); aligned with R1 (`VERIFIED` seller only); verified webhook creates escrow hold (`FUNDED`); **overdue milestone branch** (`Auto-cancel → REFUND_PENDING`, R3 Review **M3**); max 2 revisions with clean dashed loop (ClamAV re-scan); non-overlapping loop to next milestone. |
+| Fig. 4 — BF-03 Dispute and Refund Resolution | `bf03.drawio`, `bf03.png` | 15 / 15 | Swimlanes (Buyer, DEVORA System, Seller, Admin); atomic `DISPUTED` lock in 1 tx; **parallel fork/join (`+`)** for simultaneous Buyer & Seller evidence collection; Admin XOR decision (`×`) with explicit *no partial split / no AI*; `REFUND_PENDING → REFUNDED` only after external refund reference confirmation; license revoked on refund. |
 
 ### Section II.1 Product Overview check
 - Text for **BF-01, BF-02, BF-03** in `Report3_Software Requirement Specification.docx` Section II.1 is accurate and matches the redrawn diagrams.
