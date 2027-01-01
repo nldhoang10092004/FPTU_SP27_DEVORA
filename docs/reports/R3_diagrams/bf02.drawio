@@ -228,7 +228,8 @@
         <mxCell id="e_21" value="no action" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="t_ar" target="m_rel">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1598" y="263"/>
+              <mxPoint x="1265" y="296"/>
+              <mxPoint x="1598" y="296"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -239,7 +240,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_23" value="revise &amp; redeliver (ClamAV re-scan)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="b_rev" target="m_del">
+        <mxCell id="e_23" value="revise &amp; redeliver (new due date, ClamAV re-scan)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="b_rev" target="m_del">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1520" y="174"/>

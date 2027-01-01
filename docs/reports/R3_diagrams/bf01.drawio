@@ -249,9 +249,11 @@
         <mxCell id="e_31" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.5;endArrow=classic;endFill=1;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="s_done" target="b_rev">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="1836" y="447"/>
-              <mxPoint x="1836" y="224"/>
-              <mxPoint x="1924" y="224"/>
+              <mxPoint x="1820" y="447"/>
+              <mxPoint x="1820" y="392"/>
+              <mxPoint x="1960" y="392"/>
+              <mxPoint x="1960" y="226"/>
+              <mxPoint x="1924" y="226"/>
             </Array>
           </mxGeometry>
         </mxCell>
@@ -273,8 +275,9 @@
         <mxCell id="e_35" value="bank transfer" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;dashed=1;strokeColor=#000000;strokeWidth=1.3;startArrow=oval;startFill=0;endArrow=open;endFill=0;fontSize=9;labelBackgroundColor=#FFFFFF;" edge="1" parent="1" source="b3" target="p1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="552" y="152"/>
-              <mxPoint x="552" y="762"/>
+              <mxPoint x="640" y="92"/>
+              <mxPoint x="482" y="92"/>
+              <mxPoint x="482" y="762"/>
             </Array>
           </mxGeometry>
         </mxCell>
