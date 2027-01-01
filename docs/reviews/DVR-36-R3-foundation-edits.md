@@ -74,6 +74,24 @@ Replace current wording with:
 
 ---
 
-## 4. Remaining Item (External Tool)
+## 4. Wireframes `SC-01..SC-13` (completed in draw.io + PNG)
 
-- **SC-01..SC-13 Figma wireframes:** requires creating the frames in the team's Figma file and attaching the Figma link / exported screenshots into Report 3 (Figma MCP is not connected in this session).
+Matching `DVR-53` (`assets/image/R3_SC40..SC54_*.drawio/.png`) convention, all 13 monochrome wireframes (`600×420` draw.io + `1800×1260` crisp PNG, `0` bounds errors, XML verified) are saved in `assets/image/`:
+
+| Screen | Files | UC / Channel |
+|---|---|---|
+| SC-01 Home | `R3_SC01_Home.drawio/.png` | UC-012 `[W, M]` |
+| SC-02 Product Search & Browse | `R3_SC02_Product_Search_Browse.drawio/.png` | UC-012, UC-081 `[W, M]` |
+| SC-03 Product Details | `R3_SC03_Product_Details.drawio/.png` | UC-013 `[W, M]` |
+| SC-04 Seller Shop | `R3_SC04_Seller_Shop.drawio/.png` | UC-014 `[W, M]` |
+| SC-05 Sign In | `R3_SC05_Sign_In.drawio/.png` | UC-003, UC-004 `[W, M]` |
+| SC-06 Register | `R3_SC06_Register.drawio/.png` | UC-001 `[W, M]` |
+| SC-07 OTP Verification (popup) | `R3_SC07_OTP_Verification.drawio/.png` | UC-002 `[W, M]` |
+| SC-08 Forgot / Reset Password | `R3_SC08_Forgot_Reset_Password.drawio/.png` | UC-005 `[W, M]` |
+| SC-09 Dispute Policy | `R3_SC09_Dispute_Policy.drawio/.png` | UC-048 `[W, M]` |
+| SC-10 Support Chatbot (widget) | `R3_SC10_Support_Chatbot.drawio/.png` | UC-083 `[W, M]` |
+| SC-11 My Profile | `R3_SC11_My_Profile.drawio/.png` | UC-008, UC-009 `[W, M]` |
+| SC-12 Change Password | `R3_SC12_Change_Password.drawio/.png` | UC-007 `[W, M]` |
+| SC-13 Sign-in Sessions | `R3_SC13_Sign_In_Sessions.drawio/.png` | UC-010, UC-011 `[W]` |
+
+*Note:* If the team also wants these imported into Figma later, all `.drawio` source files are clean, layered, and ready for import.
