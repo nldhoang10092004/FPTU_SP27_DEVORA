@@ -58,10 +58,13 @@ Redrawn in **pure black & white / monochrome BPMN 2.0** (clean 1-line title, no 
 
 ### 2.6 Overdue Milestone Auto-Cancel Alignment (BF-02, UC-076, BR-26, BR-44, BR-45, Fig. 28 & 30)
 To match **proposal §3.5 Exception Handling** (*"the order or milestone is cancelled automatically and a refund request is created"*), update these R3 entries together:
-- **UC-076** (rename `Flag Overdue Milestones` → **`Cancel Overdue Milestones`**): when a `FUNDED` milestone passes `due_date` without delivery, scheduler atomically sets milestone → `CANCELLED` and hold → `REFUND_PENDING`, creates a `PENDING` refund record for Admin confirmation (`UC-053`), and notifies both parties.
+- **UC-076** (rename `Flag Overdue Milestones` → **`Cancel Overdue Milestones`**): when a `FUNDED` milestone passes `due_date` without delivery, scheduler atomically sets milestone → `CANCELLED`, moves hold → `REFUND_PENDING`, writes the **`REFUND_REQUESTED` ledger transaction** (matching UC-052 step 4), creates a `PENDING` refund record for Admin confirmation (`UC-053`), and notifies both parties.
+- **Open decision (team to confirm):** clarify how an overdue **`REVISION_REQUESTED`** milestone is handled (since `BR-43` pauses auto-release during revision while current `UC-076`/`BR-45` cover `REVISION_REQUESTED` too), then align `UC-076`, `BR-45`, and `Figure 30`.
+- **Remaining milestones / contract note:** note explicitly what happens to the remaining milestones and parent contract after one milestone is auto-cancelled (contract stays `ACTIVE` for agreed revision/re-scoping or moves to `CANCELLED`/`ABANDONED` by agreement or admin action).
+- **UC-036 EX-2 consistency note:** pick one outcome for amount mismatch (`UNMATCHED` or `REJECTED`) and align BF-01 and UC-036.
 - **BR-26 (Escrow transitions):** allow **`HOLDING → REFUND_PENDING`** (system auto-cancel of an overdue milestone, `UC-076`).
 - **BR-44 (Cancellation):** clarify that overdue auto-cancellation is the one system-initiated exception where a funded milestone moves directly to `REFUND_PENDING` without requiring a manual buyer dispute; all other funded cancellations go through agreement or dispute.
-- **BR-45 (Overdue milestones):** change *"flag"* → *"automatically cancel the milestone and move the escrow hold to `REFUND_PENDING` for external refund confirmation (`UC-053`)."*
+- **BR-45 (Overdue milestones):** change *"flag"* → *"automatically cancel the milestone, write `REFUND_REQUESTED` to the ledger, and move the escrow hold to `REFUND_PENDING` for external refund confirmation (`UC-053`)."*
 - **Figure 28 (Escrow hold states):** add transition `HOLDING → REFUND_PENDING` labeled `overdue auto-cancel (UC-076)`.
 - **Figure 30 (Milestone states):** add transition `FUNDED → CANCELLED` labeled `overdue (UC-076)`.
 
