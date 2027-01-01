@@ -1,0 +1,79 @@
+# DVR-36 — R3 Business Flows (BPMN) & Foundation Spec Edits (for Trung)
+
+> Branch: `doc/DVR-36-bpmn-foundation-specs` · Owner: HuanNK (`thejackyynguyen@gmail.com`)  
+> Scope: Section II.1 (Fig. 2–4), FE-01..FE-04 (`BR-01–BR-17`, `BR-35`), mockups `SC-01..SC-13`.
+
+## 1. Updated Diagrams (`docs/reports/R3_diagrams/`)
+
+Redrawn in editable draw.io format (`.drawio`) and rendered as high-resolution PNGs (`.png`, 2× crisp):
+
+| Figure | Files | Key updates |
+|---|---|---|
+| Fig. 2 — BF-01 Buy a Ready-Made Product | `bf01.drawio`, `bf01.png` | BPMN swimlanes (Buyer, DEVORA System, SePay Sandbox, Seller); explicit 24 h payment link vs 48 h escrow hold; verified webhook only; return URL never marks PAID; append-only net release; no auto bank payout. |
+| Fig. 3 — BF-02 Custom Request with Milestones | `bf02.drawio`, `bf02.png` | BPMN swimlanes (Buyer, DEVORA System, Seller `VERIFIED`); aligned with R1 (`VERIFIED` seller only); optional AI draft only; max 2 revisions; overdue milestones noted; clean loop back to next milestone. |
+| Fig. 4 — BF-03 Dispute and Refund Resolution | `bf03.drawio`, `bf03.png` | BPMN swimlanes (Buyer, DEVORA System, Seller, Admin); atomic `DISPUTED` lock in same tx; no partial split; no AI decision; `REFUND_PENDING → REFUNDED` only after external refund reference is confirmed; license revoked on refund. |
+
+### Section II.1 Product Overview check
+- Text for **BF-01, BF-02, BF-03** in `Report3_Software Requirement Specification.docx` Section II.1 is accurate and matches the redrawn diagrams.
+- **Suggested minor alignment** in BF-02 paragraph: clarify *"verified sellers bid (price, timeline, approach)"* so it matches R1 Seller Verification.
+- Replace the embedded images for Figures 2, 3, and 4 in the docx with the new `bf01.png`, `bf02.png`, `bf03.png`.
+
+---
+
+## 2. Exact Text Edits for Report 3 (send to Trung)
+
+### 2.1 UC-033 Submit Seller Verification (Section 3.3.1) — resolves R3 Review M2
+- **Update Preconditions:**
+  > • The user is a seller whose status is `UNVERIFIED` or `REJECTED` and who has no `PENDING` request.  
+  > • The user's **email address and phone number are both verified** (`email_verified_at` and `phone_verified_at` are set).
+- **Update Normal flow:**
+  > 1. If the seller's phone number is not yet verified, the system prompts them to enter a phone number and complete `VERIFY_PHONE` OTP verification (UC-002 / BR-03).  
+  > 2. The seller enters Legal name, ID number, uploads the ID document image (JPEG/PNG/WebP, ≤ 5 MB) (and optionally a portfolio note), and clicks "Submit".  
+  > 3. The system encrypts the legal name and ID number, stores the image in private storage, creates the request with status `PENDING`, sets the seller status to `PENDING`, records `SELLER.VERIFICATION_SUBMITTED`, and notifies the admins.  
+  > 4. The system shows MSG51 "Your verification request has been submitted."
+- **Add Exception flow EX-2:**
+  > **EX-2 – Email or phone not verified**  
+  > 1. The system blocks submission and prompts the seller to verify their email/phone first (link to SC-11 / UC-002).
+- **Update Business rules:** add `BR-03` alongside `BR-17, BR-55`.
+- *Note:* No SMS provider is registered in the proposal; document that capstone uses a simulated/fake SMS sender for `VERIFY_PHONE` OTP.
+
+### 2.2 BR-17 Seller Verification (Section 5.1)
+Replace current wording with:
+> **BR-17** | Seller verification: sellers must verify both their email and phone number (`VERIFY_PHONE` OTP, BR-03) before submitting a verification request; one `PENDING` request per seller; identity data encrypted at rest; rejection requires a reason; only `VERIFIED` sellers receive the verified badge, can submit paid listings for publishing (UC-029), and can place bids on custom requests (UC-060).
+
+### 2.3 UC-029 Submit Product for Publishing (Section 3.5.8) — align with R1
+- **Update Preconditions:**
+  > • The product is `DRAFT` and belongs to the seller.  
+  > • The seller's verification status is **`VERIFIED`** and the shop is not suspended (aligned with R1 Seller Verification).
+- **Update Normal flow step 2:**
+  > 2. The system checks the publishing checklist (BR-11): `VERIFIED` seller status, cover image, category, license type and terms, originality confirmation, and at least one `READY` version whose files are all `CLEAN`.
+- **Update Exception flow EX-1:** note that an unverified seller receives a clear checklist item linking to SC-37 Seller Verification.
+- **Update Business rules:** add `BR-17` alongside `BR-10, BR-11`.
+
+### 2.4 BR-11 Publishing Checklist (Section 5.1)
+Replace current wording with:
+> **BR-11** | Publishing checklist: `VERIFIED` seller status (BR-17), cover image, category, license type and terms, originality confirmation, and a `READY` version whose files are all `CLEAN`.
+
+### 2.5 UC-060 Submit Bid (Section 3.12.7) — align with R1
+- **Update Preconditions:**
+  > • The request is `OPEN` and `closes_at` is in the future; the seller is not the buyer of the request; the seller's verification status is **`VERIFIED`**, the shop is not suspended, and the seller has no bid on it.
+- **Add Exception flow EX-3:**
+  > **EX-3 – Seller not verified**  
+  > 1. The system blocks bidding and prompts the seller to complete Seller Verification (UC-033, SC-37).
+- **Update Business rules:** add `BR-17` alongside `BR-38, BR-18`.
+
+---
+
+## 3. Consistency Review: FE-01..FE-04 (`BR-01–BR-17`, `BR-35`)
+
+- **BR-01–BR-07 (Accounts, Password, OTP, Lockout, Sessions, Roles, Status):** consistent with `docs/db/schema.sql` (`users`, `otp_codes`, `user_sessions`, `refresh_tokens`, `user_roles`).
+- **BR-08–BR-16 (Channels, Visibility, Lifecycle, Money, Licenses, Images, Files, Fail-closed scan):** consistent with proposal §3.5 and `CLAUDE.md` §3b.
+- **BR-11, BR-17:** updated above to align R3 with R1 and resolve R3 Review **M2**.
+- **BR-35 (Reviews):** consistent with proposal §3.5 and `CLAUDE.md` §3b.
+- **Heads-up for `DVR-67` (Categories):** R3 mentions category `parent` and `order`, but `docs/db/schema.sql` table `categories` has neither column. Team needs to decide before coding `DVR-67` whether to update `schema.sql` via PR or remove `parent`/`order` from R3.
+
+---
+
+## 4. Remaining Item (External Tool)
+
+- **SC-01..SC-13 Figma wireframes:** requires creating the frames in the team's Figma file and attaching the Figma link / exported screenshots into Report 3 (Figma MCP is not connected in this session).
