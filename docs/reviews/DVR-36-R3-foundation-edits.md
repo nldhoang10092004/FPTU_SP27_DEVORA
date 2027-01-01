@@ -97,3 +97,14 @@ Matching `DVR-53` (`assets/image/R3_SC40..SC54_*.drawio/.png`): `600×420` `.dra
 | SC-13 Sign-in Sessions | `R3_SC13_Sign_In_Sessions.drawio/.png` | UC-010, UC-011 `[W]` |
 
 *Note:* All payment, escrow, refund, and dispute flows require manual review by another teammate after updates (AI Use Declaration).
+
+---
+
+## 5. Revision Log (Review Fixes Applied)
+
+| Commit | Summary of Changes |
+|---|---|
+| `7c4b7e9` | Fixed initial PR #22 review: **BF-01** split `DEVORA` & `SePay (Sandbox)` pools, event-based gateway for 24 h payment wait & `expires_at` auto-release (download never blocks timer), `REJECTED`/`DUPLICATE` loop back, `UNMATCHED` → `UC-040`; **BF-02** sub-process `[+] Pay via SePay (BF-01)`, boundary timer `due date` → auto-cancel → `REFUND_PENDING` → `UC-053` → `REFUNDED`, 4-branch review gateway, separated edges; **BF-03** removed blocking parallel join (`OPEN` → Admin `UC-052`); removed personal email; added §2.6 (`UC-076`, `BR-26`, `BR-44`, `BR-45`, Fig. 28/30), consistent `UC-033`, `BR-38` alignment, `UC-013` pre-purchase file list; fixed `SC-03`, `SC-09`, and `₫` currency formatting. |
+| `9eb9ee2` | Synced branch with latest `origin/main` (including PR #18, #19, #20) with zero conflicts; kept `main`'s latest `Report3_Software Requirement Specification.docx`. |
+| `fa883f7` | Resolved independent `/doc-review` findings: **BF-03** replaced intra-pool message flows with BPMN Text Annotations + dotted associations (`BLOCKER`); **BF-01** added `Files Downloaded` & `Payment Sent` End events, `Split (+)` before QR/Wait and `Merge (×)` before release; **BF-02** added `Admin` lane for `UC-053`; descriptive End event names across BF-01–03; nested `lane_*` inside `pool_*` and nodes inside `lane_*` in XML; **SC-09** aligned valid dispute reasons 1:1 with `docs/db/schema.sql` (`ck_disputes_reason`: missing files, corrupted files, malware, not as described, criteria not met); **SC-01** `₫` currency; **SC-11** added `Sample data is synthetic.`. |
+| `7670939` | Resolved remaining PR #22 comment items: §2.6 added `REFUND_REQUESTED` ledger entry (`UC-076`/`BR-45`), flagged open team decision on overdue `REVISION_REQUESTED` (`BR-43` pause), added remaining-milestone/contract handling note, flagged `UC-036 EX-2` outcome alignment; **BF-02** changed `both approve` → `proposal sent`; **SC-01** `2.000.000–5.000.000 ₫`; **SC-02** added total result count; **SC-06** added `Continue with Google`, `Create account`, and `Terms of Use and the Digital Goods Policy`; **SC-08** updated to reference SC-07 popup (with Resend); **SC-11** added username, join date, and `Sign out of all devices`; **SC-13** added `Sign-in` time column, `This device`, and `Sign out` buttons. |
