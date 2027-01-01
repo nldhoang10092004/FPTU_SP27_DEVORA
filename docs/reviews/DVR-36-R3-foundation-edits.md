@@ -1,97 +1,96 @@
 # DVR-36 — R3 Business Flows (BPMN) & Foundation Spec Edits (for Trung)
 
-> Branch: `doc/DVR-36-bpmn-foundation-specs` · Owner: HuanNK (`thejackyynguyen@gmail.com`)  
-> Scope: Section II.1 (Fig. 2–4), FE-01..FE-04 (`BR-01–BR-17`, `BR-35`), mockups `SC-01..SC-13`.
+> Branch: `doc/DVR-36-bpmn-foundation-specs` · Owner: HuanNK  
+> Scope: Section II.1 (Fig. 2–4), FE-01..FE-04 (`BR-01–BR-17`, `BR-35`), wireframes `SC-01..SC-13`.
+
+> **Merge note:** Do NOT overwrite `Report3_Software Requirement Specification.docx` from this branch. Use `main` (after PR #20) as the base and apply the text edits & images below.
 
 ## 1. Updated Diagrams (`docs/reports/R3_diagrams/`)
 
-Redrawn in **pure black & white / monochrome BPMN 2.0** (laser-print ready, editable `.drawio` XML + 2× crisp `.png`) and verified with automated geometry/XML QC (`0 errors, 0 warnings` across all 3 diagrams) plus manual visual & logic audit:
+Redrawn in **pure black & white / monochrome BPMN 2.0** (clean 1-line title, no subtitle or footer bars; editable `.drawio` XML + 2× crisp `.png`).
 
-| Figure | Files | Nodes / Edges | Key BPMN 2.0 & logic upgrades |
-|---|---|---|---|
-| Fig. 2 — BF-01 Buy a Ready-Made Product | `bf01.drawio`, `bf01.png` | 28 / 29 | Swimlanes (Buyer, DEVORA System, SePay Sandbox, Seller); **24 h unpaid expiry** branch (`EXPIRED`, no order); **webhook verification & idempotency** branch (`Dup: 200 OK no-op` / `Bad: log UNMATCHED`); **48 h timer event** for Hangfire auto-release; **parallel split (`+`)** to Seller credit & Buyer completion/review; dashed BPMN message flows (open circle → hollow arrow). |
-| Fig. 3 — BF-02 Custom Request with Milestones | `bf02.drawio`, `bf02.png` | 21 / 22 | Swimlanes (Buyer, DEVORA System, Seller `VERIFIED`); aligned with R1 (`VERIFIED` seller only); verified webhook creates escrow hold (`FUNDED`); **overdue milestone branch** (`Auto-cancel → REFUND_PENDING`, R3 Review **M3**); max 2 revisions with clean dashed loop (ClamAV re-scan); non-overlapping loop to next milestone. |
-| Fig. 4 — BF-03 Dispute and Refund Resolution | `bf03.drawio`, `bf03.png` | 15 / 15 | Swimlanes (Buyer, DEVORA System, Seller, Admin); atomic `DISPUTED` lock in 1 tx; **parallel fork/join (`+`)** for simultaneous Buyer & Seller evidence collection; Admin XOR decision (`×`) with explicit *no partial split / no AI*; `REFUND_PENDING → REFUNDED` only after external refund reference confirmation; license revoked on refund. |
+| Figure | Files | Key BPMN 2.0 fixes (after PR #22 review) |
+|---|---|---|
+| Fig. 2 — BF-01 Buy a Ready-Made Product | `bf01.drawio`, `bf01.png` | Separate **Pool `DEVORA`** (`Buyer`, `DEVORA System`, `Seller`) and **Pool `SePay (Sandbox)`**; solid sequence flows inside `DEVORA`, dashed message flows only across pools. **Event-based gateway** for payment wait (`Timer 24 h` vs `Webhook`). `REJECTED (401)` / `DUPLICATE (200 OK)` loop back to waiting gateway; `UNMATCHED` goes to **Payment Reconciliation (`UC-040`)**. **Event-based gateway** placed right after escrow hold creation (`expires_at`) so optional file download never blocks auto-release. `Release ONCE` and `Order COMPLETED` live in `DEVORA System`. |
+| Fig. 3 — BF-02 Custom Request with Milestones | `bf02.drawio`, `bf02.png` | Pool `DEVORA` (`Buyer`, `DEVORA System`, `Seller (VERIFIED)`) + call/sub-process **`[+] Pay via SePay (BF-01)`**. **Boundary timer (`due date`)** attached to `Deliver files` → auto-cancel, `REFUND_PENDING` → Admin confirms external refund (`UC-053`) → `REFUNDED` (does not route to BF-03). **Event-based gateway** with 4 branches: `Accept`, `Request revision (used < 2)`, `Open dispute (any time in window)`, `Timer auto-release`. Separate incoming/outgoing edges on `Compare bids`, `Propose / approve milestones`, and `Pay via SePay`. |
+| Fig. 4 — BF-03 Dispute and Refund Resolution | `bf03.drawio`, `bf03.png` | **No blocking parallel join** waiting on Buyer & Seller. Once `hold → DISPUTED` and `dispute → OPEN`, Admin can immediately `Take case (UNDER_REVIEW, UC-052)`. Buyer/Seller messages & evidence are optional/non-blocking anytime while `OPEN`/`UNDER_REVIEW`. |
+
+*Note on A4 readability:* Place BF-01 and BF-02 on **landscape pages** (or split each diagram into 2 halves) when embedding into Word so labels remain comfortably readable when printed.
 
 ### Section II.1 Product Overview check
-- Text for **BF-01, BF-02, BF-03** in `Report3_Software Requirement Specification.docx` Section II.1 is accurate and matches the redrawn diagrams.
-- **Suggested minor alignment** in BF-02 paragraph: clarify *"verified sellers bid (price, timeline, approach)"* so it matches R1 Seller Verification.
-- Replace the embedded images for Figures 2, 3, and 4 in the docx with the new `bf01.png`, `bf02.png`, `bf03.png`.
+- **BF-02 paragraph:** clarify *"verified sellers bid (price, timeline, approach)"* to align with R1 Seller Verification.
+- **BF-02 overdue handling:** align paragraph with `UC-076` / `BR-45` update below (auto-cancel & `REFUND_PENDING`, not merely "flag").
 
 ---
 
 ## 2. Exact Text Edits for Report 3 (send to Trung)
 
+*Assign the next free `MSGxx` IDs in R3 Table 10 wherever marked `<MSG-TBD>`.*
+
 ### 2.1 UC-033 Submit Seller Verification (Section 3.3.1) — resolves R3 Review M2
+*Consistent single flow: email and phone MUST already be verified before opening/submitting UC-033.*
 - **Update Preconditions:**
   > • The user is a seller whose status is `UNVERIFIED` or `REJECTED` and who has no `PENDING` request.  
-  > • The user's **email address and phone number are both verified** (`email_verified_at` and `phone_verified_at` are set).
-- **Update Normal flow:**
-  > 1. If the seller's phone number is not yet verified, the system prompts them to enter a phone number and complete `VERIFY_PHONE` OTP verification (UC-002 / BR-03).  
-  > 2. The seller enters Legal name, ID number, uploads the ID document image (JPEG/PNG/WebP, ≤ 5 MB) (and optionally a portfolio note), and clicks "Submit".  
-  > 3. The system encrypts the legal name and ID number, stores the image in private storage, creates the request with status `PENDING`, sets the seller status to `PENDING`, records `SELLER.VERIFICATION_SUBMITTED`, and notifies the admins.  
-  > 4. The system shows MSG51 "Your verification request has been submitted."
+  > • The user's **email address and phone number are both verified** (`email_verified_at` and `phone_verified_at` are set; phone is verified via SC-11 / UC-002 `VERIFY_PHONE`).
+- **Normal flow:** Keep clean 3-step submission flow (enter legal name, ID number, upload ID document ≤ 5 MB, optional portfolio note → encrypt & store privately, create `PENDING` request → `MSG51`).
 - **Add Exception flow EX-2:**
   > **EX-2 – Email or phone not verified**  
-  > 1. The system blocks submission and prompts the seller to verify their email/phone first (link to SC-11 / UC-002).
+  > 1. The system blocks submission and shows `<MSG-TBD>` *"Please verify your email and phone number before submitting seller verification."* (link to SC-11).
 - **Update Business rules:** add `BR-03` alongside `BR-17, BR-55`.
-- *Note:* No SMS provider is registered in the proposal; document that capstone uses a simulated/fake SMS sender for `VERIFY_PHONE` OTP.
 
 ### 2.2 BR-17 Seller Verification (Section 5.1)
-Replace current wording with:
-> **BR-17** | Seller verification: sellers must verify both their email and phone number (`VERIFY_PHONE` OTP, BR-03) before submitting a verification request; one `PENDING` request per seller; identity data encrypted at rest; rejection requires a reason; only `VERIFIED` sellers receive the verified badge, can submit paid listings for publishing (UC-029), and can place bids on custom requests (UC-060).
+> **BR-17** | Seller verification: sellers must have both email and phone verified (`VERIFY_PHONE` OTP, BR-03) before submitting a verification request; one `PENDING` request per seller; identity data encrypted at rest; rejection requires a reason; only `VERIFIED` sellers receive the verified badge, can submit paid listings for publishing (UC-029), and can place bids on custom requests (UC-060).
 
-### 2.3 UC-029 Submit Product for Publishing (Section 3.5.8) — align with R1
-- **Update Preconditions:**
-  > • The product is `DRAFT` and belongs to the seller.  
-  > • The seller's verification status is **`VERIFIED`** and the shop is not suspended (aligned with R1 Seller Verification).
-- **Update Normal flow step 2:**
-  > 2. The system checks the publishing checklist (BR-11): `VERIFIED` seller status, cover image, category, license type and terms, originality confirmation, and at least one `READY` version whose files are all `CLEAN`.
-- **Update Exception flow EX-1:** note that an unverified seller receives a clear checklist item linking to SC-37 Seller Verification.
-- **Update Business rules:** add `BR-17` alongside `BR-10, BR-11`.
+### 2.3 UC-029 Submit Product for Publishing & BR-11
+- **UC-029 Preconditions:** add *"The seller's verification status is `VERIFIED` and the shop is not suspended."*
+- **UC-029 Normal flow step 2:** include `VERIFIED` seller status in the checklist check *(keep `UC-109 Run Automated Listing Checks` from PR #20 when combining!)*.
+- **UC-029 EX-1:** if unverified, show `<MSG-TBD>` linking to SC-37 Seller Verification.
+- **BR-11:** add `VERIFIED` seller status (`BR-17`) to the publishing checklist.
 
-### 2.4 BR-11 Publishing Checklist (Section 5.1)
-Replace current wording with:
-> **BR-11** | Publishing checklist: `VERIFIED` seller status (BR-17), cover image, category, license type and terms, originality confirmation, and a `READY` version whose files are all `CLEAN`.
+### 2.4 UC-060 Submit Bid & BR-38
+- **UC-060 Preconditions:** add *"the seller's verification status is `VERIFIED`."*
+- **UC-060 EX-3 – Seller not verified:** show `<MSG-TBD>` *"Complete seller verification before placing a bid."* (link to SC-37).
+- **BR-38 (update to match UC-060):** add *"Only `VERIFIED` sellers (BR-17) whose shop is not suspended may submit bids."*
 
-### 2.5 UC-060 Submit Bid (Section 3.12.7) — align with R1
-- **Update Preconditions:**
-  > • The request is `OPEN` and `closes_at` is in the future; the seller is not the buyer of the request; the seller's verification status is **`VERIFIED`**, the shop is not suspended, and the seller has no bid on it.
-- **Add Exception flow EX-3:**
-  > **EX-3 – Seller not verified**  
-  > 1. The system blocks bidding and prompts the seller to complete Seller Verification (UC-033, SC-37).
-- **Update Business rules:** add `BR-17` alongside `BR-38, BR-18`.
+### 2.5 UC-013 View Product Details (SC-03) — file list before purchase
+- Add to **Function description & Normal flow step 2:**
+  > Show the list of deliverable files included in the current `READY` version before purchase (file name, type/extension, size, and ClamAV scan status `CLEAN`) — required by proposal §3.5 and Digital Goods Dispute Policy.
 
----
-
-## 3. Consistency Review: FE-01..FE-04 (`BR-01–BR-17`, `BR-35`)
-
-- **BR-01–BR-07 (Accounts, Password, OTP, Lockout, Sessions, Roles, Status):** consistent with `docs/db/schema.sql` (`users`, `otp_codes`, `user_sessions`, `refresh_tokens`, `user_roles`).
-- **BR-08–BR-16 (Channels, Visibility, Lifecycle, Money, Licenses, Images, Files, Fail-closed scan):** consistent with proposal §3.5 and `CLAUDE.md` §3b.
-- **BR-11, BR-17:** updated above to align R3 with R1 and resolve R3 Review **M2**.
-- **BR-35 (Reviews):** consistent with proposal §3.5 and `CLAUDE.md` §3b.
-- **Heads-up for `DVR-67` (Categories):** R3 mentions category `parent` and `order`, but `docs/db/schema.sql` table `categories` has neither column. Team needs to decide before coding `DVR-67` whether to update `schema.sql` via PR or remove `parent`/`order` from R3.
+### 2.6 Overdue Milestone Auto-Cancel Alignment (BF-02, UC-076, BR-26, BR-44, BR-45, Fig. 28 & 30)
+To match **proposal §3.5 Exception Handling** (*"the order or milestone is cancelled automatically and a refund request is created"*), update these R3 entries together:
+- **UC-076** (rename `Flag Overdue Milestones` → **`Cancel Overdue Milestones`**): when a `FUNDED` milestone passes `due_date` without delivery, scheduler atomically sets milestone → `CANCELLED` and hold → `REFUND_PENDING`, creates a `PENDING` refund record for Admin confirmation (`UC-053`), and notifies both parties.
+- **BR-26 (Escrow transitions):** allow **`HOLDING → REFUND_PENDING`** (system auto-cancel of an overdue milestone, `UC-076`).
+- **BR-44 (Cancellation):** clarify that overdue auto-cancellation is the one system-initiated exception where a funded milestone moves directly to `REFUND_PENDING` without requiring a manual buyer dispute; all other funded cancellations go through agreement or dispute.
+- **BR-45 (Overdue milestones):** change *"flag"* → *"automatically cancel the milestone and move the escrow hold to `REFUND_PENDING` for external refund confirmation (`UC-053`)."*
+- **Figure 28 (Escrow hold states):** add transition `HOLDING → REFUND_PENDING` labeled `overdue auto-cancel (UC-076)`.
+- **Figure 30 (Milestone states):** add transition `FUNDED → CANCELLED` labeled `overdue (UC-076)`.
 
 ---
 
-## 4. Wireframes `SC-01..SC-13` (completed in draw.io + PNG)
+## 3. Consistency Notes (`FE-01..FE-04`, `BR-01–BR-17`, `BR-35`)
+- **DVR-67 reminder:** `docs/db/schema.sql` table `categories` has no `parent` or `order` columns; team must decide before coding `DVR-67` whether to update `schema.sql` via PR or update R3.
+- **PR #21 sync:** `doc/DVR-34-update-r3` should also pull these updated diagrams & edits.
 
-Matching `DVR-53` (`assets/image/R3_SC40..SC54_*.drawio/.png`) convention, all 13 monochrome wireframes (`600×420` draw.io + `1800×1260` crisp PNG, `0` bounds errors, XML verified) are saved in `assets/image/`:
+---
+
+## 4. Wireframes `SC-01..SC-13` (`assets/image/`)
+
+Matching `DVR-53` (`assets/image/R3_SC40..SC54_*.drawio/.png`): `600×420` `.drawio` (XML verified) + `1800×1260` monochrome `.png`, **`₫` currency format per `BR-12`** (e.g. `1.080.000 ₫`).
 
 | Screen | Files | UC / Channel |
 |---|---|---|
 | SC-01 Home | `R3_SC01_Home.drawio/.png` | UC-012 `[W, M]` |
 | SC-02 Product Search & Browse | `R3_SC02_Product_Search_Browse.drawio/.png` | UC-012, UC-081 `[W, M]` |
-| SC-03 Product Details | `R3_SC03_Product_Details.drawio/.png` | UC-013 `[W, M]` |
+| SC-03 Product Details | `R3_SC03_Product_Details.drawio/.png` | UC-013 `[W, M]` (incl. file list before purchase) |
 | SC-04 Seller Shop | `R3_SC04_Seller_Shop.drawio/.png` | UC-014 `[W, M]` |
 | SC-05 Sign In | `R3_SC05_Sign_In.drawio/.png` | UC-003, UC-004 `[W, M]` |
 | SC-06 Register | `R3_SC06_Register.drawio/.png` | UC-001 `[W, M]` |
 | SC-07 OTP Verification (popup) | `R3_SC07_OTP_Verification.drawio/.png` | UC-002 `[W, M]` |
 | SC-08 Forgot / Reset Password | `R3_SC08_Forgot_Reset_Password.drawio/.png` | UC-005 `[W, M]` |
-| SC-09 Dispute Policy | `R3_SC09_Dispute_Policy.drawio/.png` | UC-048 `[W, M]` |
+| SC-09 Dispute Policy | `R3_SC09_Dispute_Policy.drawio/.png` | UC-048 `[W, M]` (BR-31 reasons, no change-of-mind, effective date, default 48 h configurable) |
 | SC-10 Support Chatbot (widget) | `R3_SC10_Support_Chatbot.drawio/.png` | UC-083 `[W, M]` |
 | SC-11 My Profile | `R3_SC11_My_Profile.drawio/.png` | UC-008, UC-009 `[W, M]` |
 | SC-12 Change Password | `R3_SC12_Change_Password.drawio/.png` | UC-007 `[W, M]` |
 | SC-13 Sign-in Sessions | `R3_SC13_Sign_In_Sessions.drawio/.png` | UC-010, UC-011 `[W]` |
 
-*Note:* If the team also wants these imported into Figma later, all `.drawio` source files are clean, layered, and ready for import.
+*Note:* All payment, escrow, refund, and dispute flows require manual review by another teammate after updates (AI Use Declaration).
