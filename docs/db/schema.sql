@@ -1231,6 +1231,7 @@ INSERT INTO platform_settings (key, value, value_type, description) VALUES
     ('PAYMENT_LINK_HOURS',        '24',  'NUMBER', 'Hạn link thanh toán (giờ)'),
     ('PLATFORM_FEE_BPS',          '1000','NUMBER', 'Phí nền tảng (basis points, 1000 = 10%) — CẦN CHỐT với nhóm/GVHD'),
     ('MILESTONE_REVISION_LIMIT',  '2',   'NUMBER', 'Số lần yêu cầu sửa mặc định mỗi milestone'),
+    ('MILESTONE_REVISION_DAYS',   '3',   'NUMBER', 'Số ngày tối thiểu để giao lại sau mỗi yêu cầu sửa; due_at mới = max(due_at cũ, lúc yêu cầu + số ngày này)'),
     ('OTP_TTL_SECONDS',           '300', 'NUMBER', 'Hạn OTP'),
     ('OTP_RESEND_COOLDOWN_SECONDS','60', 'NUMBER', 'Thời gian chờ gửi lại OTP'),
     ('OTP_MAX_ATTEMPTS',          '5',   'NUMBER', 'Số lần nhập sai OTP tối đa'),
