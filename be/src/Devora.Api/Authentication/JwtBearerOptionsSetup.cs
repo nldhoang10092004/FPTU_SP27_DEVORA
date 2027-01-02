@@ -35,34 +35,34 @@ public class JwtBearerOptionsSetup(IOptions<AuthenticationOptions> authenticatio
         };
         options.Events = new JwtBearerEvents
         {
-            OnTokenValidated = RejectRevokedSessionAsync
+            OnTokenValidated = RejectOutdatedTokenAsync
         };
     }
 
-    // The signature stays valid until the token expires, so a revoked session is looked up on every request.
-    private static async Task RejectRevokedSessionAsync(TokenValidatedContext context)
+    // The signature stays valid until the token expires, so the session and the roles are checked on every request.
+    private static async Task RejectOutdatedTokenAsync(TokenValidatedContext context)
     {
         var principal = context.Principal;
         var hasUserId = Guid.TryParse(principal?.FindFirst(AccessTokenClaims.UserId)?.Value, out var userId);
         var hasSessionId = Guid.TryParse(principal?.FindFirst(AccessTokenClaims.SessionId)?.Value, out var sessionId);
         var hasStamp = Guid.TryParse(principal?.FindFirst(AccessTokenClaims.SecurityStamp)?.Value, out var securityStamp);
 
-        if (!hasUserId || !hasSessionId || !hasStamp)
+        if (principal is null || !hasUserId || !hasSessionId || !hasStamp)
         {
             context.Fail("The access token does not contain the required claims.");
             return;
         }
 
+        var roleNames = principal.FindAll(AccessTokenClaims.Role).Select(claim => claim.Value).ToList();
+        var accessToken = new AccessTokenContent(userId, sessionId, securityStamp, roleNames);
         var sessionValidator = context.HttpContext.RequestServices.GetRequiredService<ISessionValidator>();
         var isSessionValid = await sessionValidator.IsValidAsync(
-            userId,
-            sessionId,
-            securityStamp,
+            accessToken,
             context.HttpContext.RequestAborted);
 
         if (!isSessionValid)
         {
-            context.Fail("The session is no longer valid.");
+            context.Fail("The session or the roles of the access token are no longer valid.");
         }
     }
 }

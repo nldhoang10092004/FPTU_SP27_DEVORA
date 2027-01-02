@@ -69,7 +69,7 @@ Copy the `Categories` slice; each layer has one folder per feature:
 - **Audit:** call `IAuditWriter.Write(...)` **before** saving, so that the event is stored in the same transaction as the business change.
 - **Encrypted fields:** columns ending in `_enc` are written and read with `IFieldEncryptor`.
 - **Authorization:** protect endpoints with `[Authorize(Policy = AuthorizationPolicies.Seller)]` (or `Buyer`, `Admin`). Read the user from `ICurrentUser`, never from request data, and check in the service that the record belongs to that user.
-- **Sessions:** create and revoke sessions only through `ISessionManager`. Lock rows in the order user, session, refresh token.
+- **Sessions:** create and revoke sessions only through `ISessionManager`. Lock rows in the order user, session, refresh token. Roles are compared with the database on every request: after a role change the old access token gets 401, and the client refreshes it.
 - **Expected errors:** throw a `BusinessException` with a stable code. The API returns it as ProblemDetails with `code`, and the clients translate the code.
 - **Errors:** let unexpected exceptions propagate. The API returns ProblemDetails with a `traceId`; use it to find the full error in the logs.
 - **Logging:** inject `ILogger<T>` and use message templates (`"Order {OrderId} created"`). Never log connection strings, tokens or passwords.
