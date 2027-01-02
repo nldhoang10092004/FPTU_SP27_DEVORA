@@ -5,6 +5,8 @@
 
 > **Merge note:** Do NOT overwrite `Report3_Software Requirement Specification.docx` from this branch. Use `main` (after PR #20) as the base and apply the text edits & images below.
 
+> **Status (01/01/2027, DVR-42):** all edits below are applied in Report 3. `<MSG-TBD>` became `MSG117` (UC-033), `MSG118` (UC-029) and `MSG119` (UC-060). The SMS delivery of `VERIFY_PHONE` codes is simulated in the capstone.
+
 ## 1. Updated Diagrams (`docs/reports/R3_diagrams/`)
 
 Redrawn in **pure black & white / monochrome BPMN 2.0** (clean 1-line title, no subtitle or footer bars; editable `.drawio` XML + 2× crisp `.png`).
