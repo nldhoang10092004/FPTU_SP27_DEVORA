@@ -1,0 +1,3 @@
+# Confirmed false positives only, one exact fingerprint per line. Never ignore a whole file or rule.
+# DVR-55: password of synthetic test accounts in a throw-away test database (now generated at run time).
+c37a0e0cd09dd0a3749e85cf8c50b077f08ba7efc77813f86519a4ddce202d4c:be/tests/Devora.IntegrationTests/Infrastructure/TestUsers.cs:generic-api-key:12
