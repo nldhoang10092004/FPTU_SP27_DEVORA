@@ -14,6 +14,12 @@ public interface IObjectStorage
         string contentType,
         CancellationToken cancellationToken);
 
+    /// <summary>Opens the content of an object. The caller closes the stream.</summary>
+    Task<Stream> OpenReadAsync(StorageArea area, string key, CancellationToken cancellationToken);
+
+    /// <summary>Copies an object inside one area. An existing object with the new key is replaced.</summary>
+    Task CopyAsync(StorageArea area, string sourceKey, string destinationKey, CancellationToken cancellationToken);
+
     /// <summary>Deletes the object. Deleting an object that does not exist is not an error.</summary>
     Task DeleteAsync(StorageArea area, string key, CancellationToken cancellationToken);
 

@@ -19,6 +19,7 @@ builder.Services.AddDbContext<DevoraDbContext>(options =>
 
 builder.Services.AddRepositories();
 builder.Services.AddServices(builder.Configuration);
+builder.Services.AddBackgroundJobs(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddApiAuthentication();
@@ -46,6 +47,7 @@ if (app.Environment.IsDevelopment())
 
 app.MapApiHealthChecks();
 app.MapControllers();
+app.UseBackgroundJobs();
 
 app.Run();
 

@@ -43,6 +43,24 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
         await storageClient.PutObjectAsync(request, cancellationToken);
     }
 
+    public async Task<Stream> OpenReadAsync(StorageArea area, string key, CancellationToken cancellationToken)
+    {
+        var response = await storageClient.GetObjectAsync(GetBucketName(area), key, cancellationToken);
+
+        return response.ResponseStream;
+    }
+
+    public async Task CopyAsync(
+        StorageArea area,
+        string sourceKey,
+        string destinationKey,
+        CancellationToken cancellationToken)
+    {
+        var bucketName = GetBucketName(area);
+
+        await storageClient.CopyObjectAsync(bucketName, sourceKey, bucketName, destinationKey, cancellationToken);
+    }
+
     public async Task DeleteAsync(StorageArea area, string key, CancellationToken cancellationToken)
     {
         await storageClient.DeleteObjectAsync(GetBucketName(area), key, cancellationToken);

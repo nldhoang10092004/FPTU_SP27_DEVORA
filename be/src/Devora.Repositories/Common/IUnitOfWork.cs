@@ -7,6 +7,7 @@ namespace Devora.Repositories.Common;
 public interface IUnitOfWork
 {
     /// <summary>Saves all prepared changes. Without an open transaction, one call is atomic.</summary>
+    /// <exception cref="UniqueConstraintViolationException">A unique value already exists.</exception>
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>
