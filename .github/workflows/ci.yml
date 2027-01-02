@@ -5,10 +5,10 @@ on:
   push:
     branches: [main]
 
-# A new push cancels the run that is still in progress for the same branch or PR.
+# Cancel superseded PR runs. Let a main deployment finish before starting the next one.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -105,3 +105,80 @@ jobs:
       # --redact: the repository is public, so a found secret must not appear in the log.
       - name: Scan full history
         run: '"$RUNNER_TEMP/gitleaks" git --redact --verbose .'
+
+  staging-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API and web images
+        run: |
+          docker build --tag "devora-ci-api:$GITHUB_SHA" be
+          docker build --tag "devora-ci-web:$GITHUB_SHA" fe
+      - name: Validate and smoke test staging
+        run: bash deploy/staging/ci-smoke.sh
+
+  publish-staging:
+    needs: [backend, frontend, mobile, secret-scan, staging-images]
+    if: ${{ !cancelled() && !failure() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and push commit images
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for entry in api:be web:fe; do
+            service="${entry%:*}"
+            context="${entry#*:}"
+            image="$prefix-$service:$GITHUB_SHA"
+            docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --tag "$image" "$context"
+            docker push "$image"
+          done
+
+  deploy-staging:
+    needs: publish-staging
+    if: vars.STAGING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy over SSH
+        shell: bash
+        env:
+          STAGING_HOST: ${{ secrets.STAGING_SSH_HOST }}
+          STAGING_USER: ${{ secrets.STAGING_SSH_USER }}
+          STAGING_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          STAGING_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          ssh_directory="$(mktemp -d)"
+          trap 'rm -f "$ssh_directory/key" "$ssh_directory/known_hosts"; rmdir "$ssh_directory"' EXIT
+          printf '%s\n' "$STAGING_KEY" > "$ssh_directory/key"
+          printf '%s\n' "$STAGING_KNOWN_HOSTS" > "$ssh_directory/known_hosts"
+
+          git archive --format=tar.gz "$GITHUB_SHA" deploy/staging deploy/clamav deploy/storage docs/db/schema.sql |
+            ssh -i "$ssh_directory/key" -l "$STAGING_USER" \
+              -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o GlobalKnownHostsFile=/dev/null \
+              -o "UserKnownHostsFile=$ssh_directory/known_hosts" -- "$STAGING_HOST" \
+              "set -eu
+               umask 077
+               root=\$HOME/devora-staging
+               release=\$root/releases/$GITHUB_SHA
+               mkdir -p \"\$root/releases\"
+               incoming=\$(mktemp -d \"\$root/releases/.incoming.XXXXXXXX\")
+               tar --no-same-owner --same-permissions -xzf - -C \"\$incoming\"
+               if ! mv -T \"\$incoming\" \"\$release\"; then
+                 test -f \"\$release/deploy/staging/deploy.sh\"
+                 rm -r -- \"\$incoming\"
+               fi
+               bash \"\$release/deploy/staging/deploy.sh\" '$GITHUB_SHA'"

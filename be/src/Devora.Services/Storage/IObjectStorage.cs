@@ -2,6 +2,8 @@ namespace Devora.Services.Storage;
 
 public interface IObjectStorage
 {
+    Task CheckPrivateBucketAsync(CancellationToken cancellationToken);
+
     /// <param name="area">Public or private area.</param>
     /// <param name="key">Key created by <see cref="StorageKey"/>.</param>
     /// <param name="content">Readable and seekable stream. The caller closes it.</param>

@@ -27,7 +27,7 @@ The API listens on `http://localhost:5273`:
 | Endpoint | Purpose |
 |---|---|
 | `GET /health/live` | The process is running (does not check the database) |
-| `GET /health/ready` | The API can reach the database (503 if it cannot). With background jobs on, it also shows the malware scanner (`Degraded`, still 200, if it is offline) |
+| `GET /health/ready` | The API can reach the database (503 if it cannot). Storage and scanner outages report `Degraded` (200). With background jobs on, it also shows the malware scanner (`Degraded`, still 200, if it is offline) |
 | `POST /api/auth/sign-in`, `/refresh`, `/sign-out`, `/sign-out-all` | Sessions: JWT access token (15 minutes) and rotating refresh token (30 days) |
 | `GET`, `POST /api/seller/products/{productId}/versions` | Upload a product version (multipart form) and read the scan status |
 | `GET /api/categories` | Sample vertical slice |

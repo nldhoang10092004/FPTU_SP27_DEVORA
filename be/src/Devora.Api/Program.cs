@@ -9,6 +9,7 @@ using Serilog;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseStructuredLogging();
+builder.AddStagingProxy();
 
 // Connection string lấy từ user-secrets / biến môi trường (ConnectionStrings__DevoraDb), không ghi vào appsettings.
 // Không chỉ định schema: search_path của tài khoản DB quyết định schema.
@@ -31,7 +32,8 @@ builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Middleware order matters: the exception handler must wrap everything after it.
+// Apply the proxy headers before logging, redirects and authentication.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseSerilogRequestLogging();

@@ -10,6 +10,11 @@ public class InMemoryObjectStorage : IObjectStorage
 
     public IReadOnlyCollection<string> Keys => objects.Keys.ToList();
 
+    public Task CheckPrivateBucketAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
     public async Task UploadAsync(
         StorageArea area,
         string key,

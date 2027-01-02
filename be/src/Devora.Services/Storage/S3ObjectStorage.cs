@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Devora.Services.Storage;
 
-/// <summary>Object storage on any S3-compatible server (MinIO in development and staging).</summary>
+/// <summary>Object storage on any S3-compatible server.</summary>
 public sealed class S3ObjectStorage : IObjectStorage, IDisposable
 {
     private readonly StorageOptions storageOptions;
@@ -22,6 +22,12 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
         this.timeProvider = timeProvider;
         storageClient = CreateClient(storageOptions.ServiceUrl);
         linkClient = CreateClient(storageOptions.PublicEndpointUrl);
+    }
+
+    public async Task CheckPrivateBucketAsync(CancellationToken cancellationToken)
+    {
+        var request = new HeadBucketRequest { BucketName = storageOptions.PrivateBucket };
+        await storageClient.HeadBucketAsync(request, cancellationToken);
     }
 
     public async Task UploadAsync(
