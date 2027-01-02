@@ -14,6 +14,7 @@ public static partial class SensitiveAuditDataGuard
         "password",
         "token",
         "secret",
+        "otpcode",
         "idnumber",
         "identitynumber"
     ];
