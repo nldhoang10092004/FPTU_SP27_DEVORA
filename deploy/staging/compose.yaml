@@ -164,6 +164,8 @@ networks:
     ipam:
       config:
         - subnet: ${PROXY_SUBNET:-172.30.77.0/28}
+          # Keep the trusted Nginx address outside Docker's dynamic pool.
+          ip_range: ${PROXY_DYNAMIC_RANGE:-172.30.77.8/29}
   data:
   downloads:
 

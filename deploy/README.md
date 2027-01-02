@@ -14,7 +14,7 @@ Host=database;Port=5432;Database=devora_staging;Username=devora_app;Password=<DE
 
 Use a signing key of at least 32 UTF-8 bytes and an encryption key that is Base64 for exactly 32 random bytes. The API requires both at startup. Back up `FieldEncryption__Key` securely with the database backup. Losing this key makes encrypted data unreadable.
 
-First startup creates the PostgreSQL extensions, the `devora` and `hangfire` schemas and the application tables. Keep the database, storage and ClamAV volumes between deployments. If the proxy subnet overlaps a VPS network, pick an unused CIDR and set both `PROXY_SUBNET` and `PROXY_ADDRESS`. The API trusts that one Nginx address.
+First startup creates the PostgreSQL extensions, the `devora` and `hangfire` schemas and the application tables. Keep the database, storage and ClamAV volumes between deployments. If the proxy subnet overlaps a VPS network, set `PROXY_SUBNET` to an unused CIDR and `PROXY_DYNAMIC_RANGE` to a smaller CIDR inside it. Choose a `PROXY_ADDRESS` inside the subnet and outside the dynamic range. The API trusts that one Nginx address.
 
 ## TLS
 

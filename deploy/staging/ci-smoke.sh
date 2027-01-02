@@ -35,8 +35,9 @@ cleanup() {
 trap cleanup EXIT
 
 "${compose[@]}" config --quiet
+"${compose[@]}" up -d --wait --wait-timeout 120 database api web
 "${compose[@]}" run --rm nginx nginx -t
-"${compose[@]}" up -d --wait --wait-timeout 120 database api web nginx
+"${compose[@]}" up -d --wait --wait-timeout 120 nginx
 "${compose[@]}" run --rm storage-setup
 
 https=(curl --silent --show-error --fail --max-time 15 --cacert "$cert_dir/fullchain.pem"
