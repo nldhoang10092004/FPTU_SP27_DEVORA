@@ -24,6 +24,12 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
         linkClient = CreateClient(storageOptions.PublicEndpointUrl);
     }
 
+    public async Task CheckPrivateBucketAsync(CancellationToken cancellationToken)
+    {
+        var request = new HeadBucketRequest { BucketName = storageOptions.PrivateBucket };
+        await storageClient.HeadBucketAsync(request, cancellationToken);
+    }
+
     public async Task UploadAsync(
         StorageArea area,
         string key,

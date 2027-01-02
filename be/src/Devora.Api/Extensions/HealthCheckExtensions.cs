@@ -12,7 +12,12 @@ public static class HealthCheckExtensions
     public static IServiceCollection AddApiHealthChecks(this IServiceCollection services)
     {
         services.AddHealthChecks()
-            .AddDbContextCheck<DevoraDbContext>("database", tags: [ReadyTag]);
+            .AddDbContextCheck<DevoraDbContext>("database", tags: [ReadyTag])
+            .AddCheck<StorageHealthCheck>(
+                "storage",
+                failureStatus: HealthStatus.Degraded,
+                tags: [ReadyTag],
+                timeout: TimeSpan.FromSeconds(2));
 
         return services;
     }
@@ -26,8 +31,7 @@ public static class HealthCheckExtensions
             ResponseWriter = WriteJsonAsync
         }).AllowAnonymous();
 
-        // Ready: the API can serve requests, which requires the database. Without the malware scanner the status is
-        // "Degraded" but still 200, because only new uploads have to wait.
+        // The database is required. Storage and scanner outages return Degraded with HTTP 200.
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag),

@@ -1,0 +1,177 @@
+name: devora-staging
+
+x-logging: &rotated-logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  database:
+    image: pgvector/pgvector:0.8.2-pg17-bookworm
+    restart: unless-stopped
+    logging: *rotated-logs
+    environment:
+      POSTGRES_DB: devora_staging
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      DEVORA_DB_PASSWORD: ${DEVORA_DB_PASSWORD:?set DEVORA_DB_PASSWORD}
+    volumes:
+      - database-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/10-devora.sql:ro
+      - ../../docs/db/schema.sql:/bootstrap/schema.sql:ro
+    networks: [data]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          PGPASSWORD="$$POSTGRES_PASSWORD" psql -h 127.0.0.1 -U "$$POSTGRES_USER"
+          -d "$$POSTGRES_DB" -tAc "SELECT to_regclass('devora.users') IS NOT NULL" | grep -qx t
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  storage:
+    image: rustfs/rustfs:1.1.0
+    restart: unless-stopped
+    logging: *rotated-logs
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_ACCESS_KEY: ${Storage__AccessKey:?set Storage__AccessKey}
+      RUSTFS_SECRET_KEY: ${Storage__SecretKey:?set Storage__SecretKey}
+    volumes:
+      - storage-data:/data
+    networks: [data, downloads]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  storage-setup:
+    image: amazon/aws-cli:2.31.0
+    restart: "no"
+    logging: *rotated-logs
+    depends_on:
+      storage:
+        condition: service_healthy
+    environment:
+      AWS_ACCESS_KEY_ID: ${Storage__AccessKey:?set Storage__AccessKey}
+      AWS_SECRET_ACCESS_KEY: ${Storage__SecretKey:?set Storage__SecretKey}
+      AWS_DEFAULT_REGION: us-east-1
+      STORAGE_URL: ${Storage__ServiceUrl:?set Storage__ServiceUrl}
+      PUBLIC_BUCKET: ${Storage__PublicBucket:?set Storage__PublicBucket}
+      PRIVATE_BUCKET: ${Storage__PrivateBucket:?set Storage__PrivateBucket}
+    volumes:
+      - ../storage/create-buckets.sh:/create-buckets.sh:ro
+    entrypoint: ["/bin/sh", "/create-buckets.sh"]
+    networks: [data]
+
+  clamav:
+    image: clamav/clamav:1.5.5
+    restart: unless-stopped
+    logging: *rotated-logs
+    volumes:
+      - ../clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - clamav-signatures:/var/lib/clamav
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "clamdscan", "--ping=1"]
+      interval: 15s
+      timeout: 5s
+      start_period: 180s
+      retries: 8
+
+  api:
+    image: ${GHCR_IMAGE_PREFIX:?set GHCR_IMAGE_PREFIX}-api:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    logging: *rotated-logs
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+      ReverseProxy__Address: ${PROXY_ADDRESS:-172.30.77.2}
+      ConnectionStrings__DevoraDb: ${ConnectionStrings__DevoraDb:?set ConnectionStrings__DevoraDb}
+      Authentication__SigningKey: ${Authentication__SigningKey:?set Authentication__SigningKey}
+      FieldEncryption__Key: ${FieldEncryption__Key:?set FieldEncryption__Key}
+      Storage__ServiceUrl: ${Storage__ServiceUrl:?set Storage__ServiceUrl}
+      Storage__PublicEndpointUrl: ${Storage__PublicEndpointUrl:?set Storage__PublicEndpointUrl}
+      Storage__AccessKey: ${Storage__AccessKey:?set Storage__AccessKey}
+      Storage__SecretKey: ${Storage__SecretKey:?set Storage__SecretKey}
+      Storage__PublicBucket: ${Storage__PublicBucket:?set Storage__PublicBucket}
+      Storage__PrivateBucket: ${Storage__PrivateBucket:?set Storage__PrivateBucket}
+      ClamAv__Host: ${ClamAv__Host:-clamav}
+      ClamAv__Port: ${ClamAv__Port:-3310}
+      BackgroundJobs__Enabled: ${BackgroundJobs__Enabled:-true}
+      BackgroundJobs__SchemaName: ${BackgroundJobs__SchemaName:-hangfire}
+      Cors__AllowedOrigins__0: ${Cors__AllowedOrigins__0:?set Cors__AllowedOrigins__0}
+    volumes:
+      - api-upload-temp:/var/spool/devora/uploads
+    networks: [proxy, data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  web:
+    image: ${GHCR_IMAGE_PREFIX:?set GHCR_IMAGE_PREFIX}-web:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    logging: *rotated-logs
+    networks: [proxy]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 5
+
+  nginx:
+    image: nginx:1.30.0-alpine
+    restart: unless-stopped
+    logging: *rotated-logs
+    environment:
+      STAGING_DOMAIN: ${STAGING_DOMAIN:?set STAGING_DOMAIN}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN:?set STORAGE_DOMAIN}
+      NGINX_ENVSUBST_FILTER: "^(STAGING_DOMAIN|STORAGE_DOMAIN)$$"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/staging.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./nginx/proxy-headers.conf:/etc/nginx/proxy-headers.conf:ro
+      - ${TLS_DIR:-/etc/letsencrypt}:/etc/letsencrypt:ro
+      - ${ACME_WEBROOT:-/var/www/devora-acme}:/var/www/acme:ro
+      - nginx-temp:/var/cache/nginx
+    networks:
+      proxy:
+        ipv4_address: ${PROXY_ADDRESS:-172.30.77.2}
+      downloads:
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8081/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: ${PROXY_SUBNET:-172.30.77.0/28}
+          # Keep the trusted Nginx address outside Docker's dynamic pool.
+          ip_range: ${PROXY_DYNAMIC_RANGE:-172.30.77.8/29}
+  data:
+  downloads:
+
+volumes:
+  database-data:
+  storage-data:
+  clamav-signatures:
+  api-upload-temp:
+  nginx-temp:

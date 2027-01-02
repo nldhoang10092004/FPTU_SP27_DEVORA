@@ -1,0 +1,14 @@
+**
+!src/
+!src/**
+**/bin
+**/obj
+**/.env*
+**/*.pem
+**/*.key
+**/*.pfx
+**/*.p12
+**/secrets.json
+**/appsettings.Production.json
+**/appsettings.Local.json
+**/appsettings.*.local.json
