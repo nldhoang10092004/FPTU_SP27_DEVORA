@@ -41,6 +41,27 @@ dotnet test be/tests/Devora.IntegrationTests
 
 The integration tests run the real API against a clean PostgreSQL container that is created from `docs/db/schema.sql`, so they need Docker. Without Docker, set `DEVORA_TEST_DB` to the connection string of a **local** database where `schema.sql` is already applied. Never use the shared database.
 
+Tests marked `Requires=Docker` always start a container. To leave them out: `dotnet test be/tests/Devora.IntegrationTests --filter "Requires!=Docker"`.
+
+## File storage
+
+Features that store files need an S3-compatible server. For development it runs in Docker:
+
+```powershell
+# Once: copy the example, then choose your own access key and secret key in deploy/dev/.env
+Copy-Item deploy/dev/.env.example deploy/dev/.env
+
+docker compose --env-file deploy/dev/.env -f deploy/dev/compose.yaml up -d
+
+# Once: give the same two values to the API
+dotnet user-secrets set "Storage:AccessKey" "<access key>" --project be/src/Devora.Api
+dotnet user-secrets set "Storage:SecretKey" "<secret key>" --project be/src/Devora.Api
+```
+
+- The **public** area holds covers, gallery images and avatars. The **private** area holds deliverables and identity documents.
+- Check an image with `IImageValidator` first, create the key with `StorageKey.Create(...)`, then upload through `IObjectStorage`. Never use the file name of the user as a path.
+- The API starts without these settings; the first use of the storage fails if they are missing.
+
 ## Layers
 
 ```
