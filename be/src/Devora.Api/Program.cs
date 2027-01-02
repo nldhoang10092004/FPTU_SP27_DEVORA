@@ -17,7 +17,7 @@ builder.Services.AddDbContext<DevoraDbContext>(options =>
         npgsql => npgsql.UseVector()));
 
 builder.Services.AddRepositories();
-builder.Services.AddServices();
+builder.Services.AddServices(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
