@@ -1,0 +1,35 @@
+# Services that the API needs on a developer machine. The database is not here: use the shared dev database.
+# Start: docker compose --env-file deploy/dev/.env -f deploy/dev/compose.yaml up -d
+name: devora-dev
+
+services:
+  storage:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?set it in deploy/dev/.env}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY:?set it in deploy/dev/.env}
+    ports:
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - storage-data:/data
+
+  # Creates the two buckets and then stops. Running it again changes nothing.
+  storage-setup:
+    image: amazon/aws-cli:2.31.0
+    depends_on:
+      - storage
+    environment:
+      AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY}
+      AWS_DEFAULT_REGION: us-east-1
+      STORAGE_URL: http://storage:9000
+      PUBLIC_BUCKET: devora-public
+      PRIVATE_BUCKET: devora-private
+    volumes:
+      - ../storage/create-buckets.sh:/create-buckets.sh:ro
+    entrypoint: ["/bin/sh", "/create-buckets.sh"]
+
+volumes:
+  storage-data:

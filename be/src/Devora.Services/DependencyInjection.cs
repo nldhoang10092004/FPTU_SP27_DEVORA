@@ -1,7 +1,9 @@
 using Devora.Services.Audit;
 using Devora.Services.Authentication;
 using Devora.Services.Categories;
+using Devora.Services.Images;
 using Devora.Services.Security;
+using Devora.Services.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,6 +20,8 @@ public static class DependencyInjection
 
         services.AddFieldEncryption(configuration);
         services.AddAuthenticationServices(configuration);
+        services.AddObjectStorage(configuration);
+        services.AddSingleton<IImageValidator, ImageValidator>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<ICategoryService, CategoryService>();
 
@@ -47,5 +51,14 @@ public static class DependencyInjection
         services.AddScoped<ISignInService, SignInService>();
         services.AddScoped<ITokenRefreshService, TokenRefreshService>();
         services.AddScoped<ISignOutService, SignOutService>();
+    }
+
+    private static void AddObjectStorage(this IServiceCollection services, IConfiguration configuration)
+    {
+        // Checked on first use, not at start-up: most features can be developed without a storage server.
+        services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();
+        services.AddOptions<StorageOptions>()
+            .Bind(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<IObjectStorage, S3ObjectStorage>();
     }
 }
