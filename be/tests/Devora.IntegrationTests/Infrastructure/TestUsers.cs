@@ -9,7 +9,7 @@ namespace Devora.IntegrationTests.Infrastructure;
 /// <summary>Creates synthetic accounts for the tests.</summary>
 public static class TestUsers
 {
-    public const string Password = "Synthetic-Passw0rd";
+    public static readonly string Password = $"Synthetic-{Guid.NewGuid()}";
 
     public static async Task<User> CreateAsync(DevoraApiFactory factory, params string[] roleNames)
     {
