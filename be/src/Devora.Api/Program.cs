@@ -1,3 +1,4 @@
+using Devora.Api.ErrorHandling;
 using Devora.Api.Extensions;
 using Devora.Data;
 using Devora.Repositories;
@@ -20,7 +21,9 @@ builder.Services.AddRepositories();
 builder.Services.AddServices(builder.Configuration);
 
 builder.Services.AddControllers();
+builder.Services.AddApiAuthentication();
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<BusinessExceptionHandler>();
 builder.Services.AddFrontendCors(builder.Configuration);
 builder.Services.AddApiHealthChecks();
 builder.Services.AddOpenApi();
@@ -33,6 +36,7 @@ app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 app.UseHttpsRedirection();
 app.UseCors(CorsExtensions.FrontendPolicy);
+app.UseAuthentication();
 app.UseAuthorization();
 
 if (app.Environment.IsDevelopment())

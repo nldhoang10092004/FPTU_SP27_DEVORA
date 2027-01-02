@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Devora.IntegrationTests.Infrastructure;
 
@@ -26,6 +28,11 @@ public class DevoraApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:DevoraDb", database.ConnectionString);
         builder.UseSetting("FieldEncryption:Key", CreateRandomKey());
+        builder.UseSetting("Authentication:SigningKey", CreateRandomKey());
+
+        builder.ConfigureTestServices(services => services
+            .AddControllers()
+            .AddApplicationPart(typeof(RoleCheckController).Assembly));
     }
 
     private static string CreateRandomKey()

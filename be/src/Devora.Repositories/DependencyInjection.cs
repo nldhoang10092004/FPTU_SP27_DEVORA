@@ -1,3 +1,4 @@
+using Devora.Repositories.Accounts;
 using Devora.Repositories.Audit;
 using Devora.Repositories.Categories;
 using Devora.Repositories.Common;
@@ -12,6 +13,9 @@ public static class DependencyInjection
     {
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IAuditEventRepository, AuditEventRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<ICategoryRepository, CategoryRepository>();
 
         return services;

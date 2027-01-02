@@ -26,7 +26,7 @@ namespace Devora.Data
     {
         public const int EmbeddingDimensions = 1536;
 
-        partial void OnModelCreatingPartial(ModelBuilder modelBuilder)
+        private static void ConfigureVectorColumns(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<ProductEmbedding>()
                 .Property(e => e.Embedding)
