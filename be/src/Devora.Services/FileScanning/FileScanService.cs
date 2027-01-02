@@ -23,7 +23,7 @@ public class FileScanService(
     // Longer than the longest retry delay, so that a file that waits for its retry is not queued twice.
     private static readonly TimeSpan ForgottenAfter = TimeSpan.FromMinutes(30);
 
-    public async Task ScanAsync(Guid fileId, CancellationToken cancellationToken)
+    public async Task ScanAsync(Guid fileId, int previousFailedScans, CancellationToken cancellationToken)
     {
         var file = await storedFileRepository.FindAsync(fileId, cancellationToken);
 
@@ -37,7 +37,7 @@ public class FileScanService(
 
         if (verdict is null)
         {
-            await StoreFailedScanAsync(file.Id, cancellationToken);
+            await StoreFailedScanAsync(file.Id, previousFailedScans, cancellationToken);
         }
         else if (verdict.IsInfected)
         {
@@ -49,6 +49,23 @@ public class FileScanService(
         }
     }
 
+    public async Task RemoveOriginalAsync(
+        Guid fileId,
+        string originalStorageKey,
+        CancellationToken cancellationToken)
+    {
+        // Waits for the transaction that moves the file to quarantine, and then sees whether it was committed.
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        var file = await storedFileRepository.GetForUpdateAsync(fileId, cancellationToken);
+
+        if (file is null || file.StorageKey == originalStorageKey)
+        {
+            return;
+        }
+
+        await objectStorage.DeleteAsync(StorageArea.Private, originalStorageKey, cancellationToken);
+    }
+
     public async Task RescheduleForgottenFilesAsync(CancellationToken cancellationToken)
     {
         var inactiveSince = timeProvider.GetUtcNow().UtcDateTime - ForgottenAfter;
@@ -57,7 +74,12 @@ public class FileScanService(
         foreach (var fileId in fileIds)
         {
             logger.LogWarning("File {FileId} waited too long for its malware scan and is queued again", fileId);
-            fileScanScheduler.ScheduleNow(fileId);
+
+            var previousFailedScans = await storedFileRepository.CountScanResultsAsync(
+                fileId,
+                FileScanStatuses.Error,
+                cancellationToken);
+            fileScanScheduler.ScheduleScan(fileId, previousFailedScans);
         }
     }
 
@@ -101,6 +123,7 @@ public class FileScanService(
         CancellationToken cancellationToken)
     {
         // Copy first and delete last: whatever fails in between, the stored key always points to an object.
+        // Repeating the copy is harmless, because the quarantine key depends only on the file.
         var originalKey = scannedFile.StorageKey;
         var quarantineKey = $"{StorageFolders.Quarantine}/{scannedFile.Id:N}";
         await objectStorage.CopyAsync(StorageArea.Private, originalKey, quarantineKey, cancellationToken);
@@ -117,6 +140,10 @@ public class FileScanService(
             file.StorageKey = quarantineKey;
             AddScanResult(file.Id, FileScanStatuses.Infected, verdict.Signature);
             await FinishScanAsync(file, FileScanStatuses.Infected, cancellationToken);
+
+            // Queued before the commit: after it, a crash would leave the infected original behind for ever.
+            // The removal job waits for the row lock, so it never runs too early.
+            fileScanScheduler.ScheduleOriginalRemoval(file.Id, originalKey);
             await transaction.CommitAsync(cancellationToken);
         }
 
@@ -124,47 +151,48 @@ public class FileScanService(
             "File {FileId} is infected with {Signature} and was moved to quarantine",
             scannedFile.Id,
             verdict.Signature);
-        await objectStorage.DeleteAsync(StorageArea.Private, originalKey, cancellationToken);
     }
 
-    private async Task StoreFailedScanAsync(Guid fileId, CancellationToken cancellationToken)
+    private async Task StoreFailedScanAsync(
+        Guid fileId,
+        int previousFailedScans,
+        CancellationToken cancellationToken)
     {
-        TimeSpan? delayBeforeNextTry;
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+        var file = await LockPendingFileAsync(fileId, cancellationToken);
 
-        await using (var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken))
+        if (file is null)
         {
-            var file = await LockPendingFileAsync(fileId, cancellationToken);
-
-            if (file is null)
-            {
-                return;
-            }
-
-            AddScanResult(fileId, FileScanStatuses.Error, signature: null);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            var failedScans = await storedFileRepository.CountScanResultsAsync(
-                fileId,
-                FileScanStatuses.Error,
-                cancellationToken);
-            delayBeforeNextTry = FileScanRetryPolicy.GetDelayBeforeNextTry(failedScans);
-
-            if (delayBeforeNextTry is null)
-            {
-                await FinishScanAsync(file, FileScanStatuses.Error, cancellationToken);
-            }
-
-            await transaction.CommitAsync(cancellationToken);
+            return;
         }
+
+        var recordedFailedScans = await storedFileRepository.CountScanResultsAsync(
+            fileId,
+            FileScanStatuses.Error,
+            cancellationToken);
+
+        // Another job already recorded the failure of this attempt and planned the next one.
+        if (recordedFailedScans != previousFailedScans)
+        {
+            return;
+        }
+
+        AddScanResult(fileId, FileScanStatuses.Error, signature: null);
+        var failedScans = previousFailedScans + 1;
+        var delayBeforeNextTry = FileScanRetryPolicy.GetDelayBeforeNextTry(failedScans);
 
         if (delayBeforeNextTry is null)
         {
+            await FinishScanAsync(file, FileScanStatuses.Error, cancellationToken);
             logger.LogError("File {FileId} could not be scanned after every retry and stays blocked", fileId);
         }
         else
         {
-            fileScanScheduler.ScheduleAfter(fileId, delayBeforeNextTry.Value);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            fileScanScheduler.ScheduleScanAfter(fileId, failedScans, delayBeforeNextTry.Value);
         }
+
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <returns>The locked file, or null when another job finished it in the meantime.</returns>

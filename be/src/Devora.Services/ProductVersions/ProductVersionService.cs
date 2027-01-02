@@ -120,7 +120,7 @@ public class ProductVersionService(
         {
             try
             {
-                fileScanScheduler.ScheduleNow(storedFile.Id);
+                fileScanScheduler.ScheduleScan(storedFile.Id, previousFailedScans: 0);
             }
             catch (Exception exception)
             {

@@ -124,12 +124,33 @@ public sealed class ProductVersionApi : IDisposable
         return client.GetAsync("health/ready");
     }
 
-    public async Task ScanAsync(Guid fileId)
+    /// <summary>Runs the scan job that was scheduled last for the file.</summary>
+    public Task ScanAsync(Guid fileId)
+    {
+        return ScanAsync(fileId, Scheduler.GetScans(fileId).Last().PreviousFailedScans);
+    }
+
+    public async Task ScanAsync(Guid fileId, int previousFailedScans)
     {
         using var scope = api.Services.CreateScope();
         var fileScanService = scope.ServiceProvider.GetRequiredService<IFileScanService>();
 
-        await fileScanService.ScanAsync(fileId, CancellationToken.None);
+        await fileScanService.ScanAsync(fileId, previousFailedScans, CancellationToken.None);
+    }
+
+    /// <summary>Runs every removal job that was scheduled.</summary>
+    public async Task RemoveOriginalsAsync()
+    {
+        using var scope = api.Services.CreateScope();
+        var fileScanService = scope.ServiceProvider.GetRequiredService<IFileScanService>();
+
+        foreach (var removal in Scheduler.Removals)
+        {
+            await fileScanService.RemoveOriginalAsync(
+                removal.FileId,
+                removal.OriginalStorageKey,
+                CancellationToken.None);
+        }
     }
 
     public async Task RescheduleForgottenFilesAsync()

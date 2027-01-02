@@ -51,6 +51,7 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
 
         await api.ScanAsync(infectedFile.Id);
         await api.ScanAsync(cleanFile.Id);
+        await api.RemoveOriginalsAsync();
 
         var scannedVersion = await api.GetOnlyVersionAsync(productId);
         var scanResult = Assert.Single(await api.GetScanResultsAsync(infectedFile.Id));
@@ -61,6 +62,58 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
         Assert.Equal("Synthetic.Test", scanResult.Signature);
         Assert.Equal(2, api.Storage.Keys.Count);
         Assert.Contains($"Private/quarantine/{infectedFile.Id:N}", api.Storage.Keys);
+    }
+
+    [Fact]
+    public async Task Removal_of_an_infected_original_is_repeated_after_a_storage_error()
+    {
+        var productId = await api.SignInAsSellerWithProductAsync();
+        var version = await api.UploadVersionAsync(productId, FakeMalwareScanner.InfectedContent);
+        var fileId = version.Files[0].Id;
+        api.Storage.IsDeletingBroken = true;
+        await api.ScanAsync(fileId);
+        await Assert.ThrowsAsync<IOException>(api.RemoveOriginalsAsync);
+
+        api.Storage.IsDeletingBroken = false;
+        await api.RemoveOriginalsAsync();
+        await api.RemoveOriginalsAsync();
+
+        Assert.Equal($"Private/quarantine/{fileId:N}", Assert.Single(api.Storage.Keys));
+        Assert.Equal(ProductVersionStatuses.Rejected, (await api.GetOnlyVersionAsync(productId)).Status);
+        Assert.Single(await api.GetScanResultsAsync(fileId));
+    }
+
+    [Fact]
+    public async Task Original_is_not_removed_while_the_file_still_uses_it()
+    {
+        var productId = await api.SignInAsSellerWithProductAsync();
+        var version = await api.UploadVersionAsync(productId, "content");
+        var storageKey = Assert.Single(api.Storage.Keys).Replace("Private/", string.Empty);
+
+        api.Scheduler.ScheduleOriginalRemoval(version.Files[0].Id, storageKey);
+        await api.RemoveOriginalsAsync();
+
+        Assert.Single(api.Storage.Keys);
+    }
+
+    [Fact]
+    public async Task Duplicate_jobs_of_one_attempt_count_as_one_failure()
+    {
+        api.Scanner.IsOffline = true;
+        var productId = await api.SignInAsSellerWithProductAsync();
+        var version = await api.UploadVersionAsync(productId, "content");
+        var fileId = version.Files[0].Id;
+
+        await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => api.ScanAsync(fileId, previousFailedScans: 0)));
+
+        Assert.Single(await api.GetScanResultsAsync(fileId));
+        var retry = Assert.Single(api.Scheduler.GetScans(fileId), scan => scan.Delay > TimeSpan.Zero);
+        Assert.Equal(TimeSpan.FromMinutes(1), retry.Delay);
+
+        api.Scanner.IsOffline = false;
+        await api.ScanAsync(fileId);
+
+        Assert.Equal(ProductVersionStatuses.Ready, (await api.GetOnlyVersionAsync(productId)).Status);
     }
 
     [Fact]
@@ -77,7 +130,7 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
             var waitingVersion = await api.GetOnlyVersionAsync(productId);
 
             Assert.Equal(FileScanStatuses.Pending, waitingVersion.Files[0].ScanStatus);
-            Assert.Equal(failedScans, api.Scheduler.GetDelays(fileId).Count);
+            Assert.Equal(failedScans, api.Scheduler.GetScans(fileId).Last().PreviousFailedScans);
         }
 
         await api.ScanAsync(fileId);
@@ -85,7 +138,7 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
         var blockedVersion = await api.GetOnlyVersionAsync(productId);
         Assert.Equal(FileScanStatuses.Error, blockedVersion.Files[0].ScanStatus);
         Assert.Equal(ProductVersionStatuses.Scanning, blockedVersion.Status);
-        Assert.Equal(FileScanRetryPolicy.MaxRetries, api.Scheduler.GetDelays(fileId).Count);
+        Assert.Equal(FileScanRetryPolicy.MaxRetries + 1, api.Scheduler.GetScans(fileId).Count);
     }
 
     [Fact]
@@ -113,6 +166,7 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
 
         await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => ScanIgnoringStorageRaceAsync(fileId)));
         await api.ScanAsync(fileId);
+        await api.RemoveOriginalsAsync();
 
         Assert.Single(await api.GetScanResultsAsync(fileId));
         Assert.Single(api.Storage.Keys);
@@ -129,8 +183,8 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
 
         await api.RescheduleForgottenFilesAsync();
 
-        Assert.Equal(2, api.Scheduler.ImmediateScans.Count(fileId => fileId == forgottenFileId));
-        Assert.Equal(1, api.Scheduler.ImmediateScans.Count(fileId => fileId == recentFileId));
+        Assert.Equal(2, api.Scheduler.GetScans(forgottenFileId).Count);
+        Assert.Single(api.Scheduler.GetScans(recentFileId));
     }
 
     [Fact]
@@ -143,6 +197,20 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
         var status = await WaitForScanAsync(apiWithJobs, productId);
 
         Assert.Equal(ProductVersionStatuses.Ready, status);
+    }
+
+    [Fact]
+    public async Task Hangfire_removes_the_original_of_an_infected_file()
+    {
+        using var apiWithJobs = new ProductVersionApi(factory, runBackgroundJobs: true);
+        var productId = await apiWithJobs.SignInAsSellerWithProductAsync();
+        await apiWithJobs.UploadVersionAsync(productId, FakeMalwareScanner.InfectedContent);
+
+        var status = await WaitForScanAsync(apiWithJobs, productId);
+        await WaitForSingleObjectAsync(apiWithJobs.Storage);
+
+        Assert.Equal(ProductVersionStatuses.Rejected, status);
+        Assert.StartsWith("Private/quarantine/", Assert.Single(apiWithJobs.Storage.Keys));
     }
 
     [Theory]
@@ -169,6 +237,16 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
         }
         catch (FileNotFoundException)
         {
+        }
+    }
+
+    private static async Task WaitForSingleObjectAsync(InMemoryObjectStorage storage)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(40);
+
+        while (storage.Keys.Count > 1 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
         }
     }
 

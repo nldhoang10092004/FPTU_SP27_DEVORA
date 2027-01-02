@@ -31,7 +31,7 @@ public sealed class UploadVersionTests(DevoraApiFactory factory) : IDisposable
         Assert.Equal(FileScanStatuses.Pending, file.ScanStatus);
         Assert.Equal(expectedSha256, file.Sha256);
         Assert.Equal("file-0.zip", file.FileName);
-        Assert.Contains(file.Id, api.Scheduler.ImmediateScans);
+        Assert.Equal(TimeSpan.Zero, Assert.Single(api.Scheduler.GetScans(file.Id)).Delay);
         Assert.StartsWith("Private/product-versions/", Assert.Single(api.Storage.Keys));
     }
 

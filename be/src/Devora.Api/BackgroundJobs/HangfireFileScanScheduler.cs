@@ -6,13 +6,22 @@ namespace Devora.Api.BackgroundJobs;
 public class HangfireFileScanScheduler(IBackgroundJobClient backgroundJobClient) : IFileScanScheduler
 {
     // Hangfire replaces CancellationToken.None with a token that is cancelled when the server stops.
-    public void ScheduleNow(Guid fileId)
+    public void ScheduleScan(Guid fileId, int previousFailedScans)
     {
-        backgroundJobClient.Enqueue<FileScanJobs>(jobs => jobs.ScanAsync(fileId, CancellationToken.None));
+        backgroundJobClient.Enqueue<FileScanJobs>(
+            jobs => jobs.ScanAsync(fileId, previousFailedScans, CancellationToken.None));
     }
 
-    public void ScheduleAfter(Guid fileId, TimeSpan delay)
+    public void ScheduleScanAfter(Guid fileId, int previousFailedScans, TimeSpan delay)
     {
-        backgroundJobClient.Schedule<FileScanJobs>(jobs => jobs.ScanAsync(fileId, CancellationToken.None), delay);
+        backgroundJobClient.Schedule<FileScanJobs>(
+            jobs => jobs.ScanAsync(fileId, previousFailedScans, CancellationToken.None),
+            delay);
+    }
+
+    public void ScheduleOriginalRemoval(Guid fileId, string originalStorageKey)
+    {
+        backgroundJobClient.Enqueue<FileScanJobs>(
+            jobs => jobs.RemoveOriginalAsync(fileId, originalStorageKey, CancellationToken.None));
     }
 }

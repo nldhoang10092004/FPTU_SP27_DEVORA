@@ -11,10 +11,19 @@ public class FileScanJobs(IFileScanService fileScanService)
 {
     private const int RetriesAfterUnexpectedError = 5;
 
+    // Spread over several hours. After that, Hangfire keeps the job in its list of failed jobs.
+    private const int RetriesOfRemoval = 10;
+
     [AutomaticRetry(Attempts = RetriesAfterUnexpectedError)]
-    public Task ScanAsync(Guid fileId, CancellationToken cancellationToken)
+    public Task ScanAsync(Guid fileId, int previousFailedScans, CancellationToken cancellationToken)
     {
-        return fileScanService.ScanAsync(fileId, cancellationToken);
+        return fileScanService.ScanAsync(fileId, previousFailedScans, cancellationToken);
+    }
+
+    [AutomaticRetry(Attempts = RetriesOfRemoval)]
+    public Task RemoveOriginalAsync(Guid fileId, string originalStorageKey, CancellationToken cancellationToken)
+    {
+        return fileScanService.RemoveOriginalAsync(fileId, originalStorageKey, cancellationToken);
     }
 
     // No retries: the job runs again on its schedule.

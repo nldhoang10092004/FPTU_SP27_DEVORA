@@ -76,7 +76,7 @@ dotnet user-secrets set "BackgroundJobs:SchemaName" "hangfire_<your name>" --pro
 ```
 
 - Only a clear "clean" answer makes a file `CLEAN`. If the scanner is offline or unclear, the scan is repeated after 1, 2, 4, 8 and 16 minutes; then the file gets the status `ERROR` and stays blocked.
-- A job can run more than once. Write every job so that a repeated run changes nothing.
+- A job can run more than once. Write every job so that a repeated run changes nothing. When a job must follow a database change, queue it before the commit and let it check the saved state under the row lock.
 - The Hangfire dashboard is not mapped, so it is not reachable.
 
 ## Layers

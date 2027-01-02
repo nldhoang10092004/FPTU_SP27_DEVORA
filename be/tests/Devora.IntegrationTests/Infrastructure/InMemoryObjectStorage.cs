@@ -8,6 +8,9 @@ public class InMemoryObjectStorage : IObjectStorage
 {
     private readonly ConcurrentDictionary<string, byte[]> objects = new();
 
+    /// <summary>While true, every attempt to delete an object fails.</summary>
+    public bool IsDeletingBroken { get; set; }
+
     public IReadOnlyCollection<string> Keys => objects.Keys.ToList();
 
     public async Task UploadAsync(
@@ -40,6 +43,11 @@ public class InMemoryObjectStorage : IObjectStorage
 
     public Task DeleteAsync(StorageArea area, string key, CancellationToken cancellationToken)
     {
+        if (IsDeletingBroken)
+        {
+            throw new IOException("The storage cannot delete objects.");
+        }
+
         objects.TryRemove(GetPath(area, key), out _);
 
         return Task.CompletedTask;
