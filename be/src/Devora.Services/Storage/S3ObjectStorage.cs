@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 
 namespace Devora.Services.Storage;
 
-/// <summary>Object storage on any S3-compatible server (MinIO in development and staging).</summary>
+/// <summary>Object storage on any S3-compatible server.</summary>
 public sealed class S3ObjectStorage : IObjectStorage, IDisposable
 {
     private readonly StorageOptions storageOptions;
@@ -64,6 +64,9 @@ public sealed class S3ObjectStorage : IObjectStorage, IDisposable
             Protocol = GetProtocol(storageOptions.PublicEndpointUrl)
         };
         request.ResponseHeaderOverrides.ContentDisposition = contentDisposition.ToString();
+
+        // Without this, a browser or proxy could keep a private file after the link has expired.
+        request.ResponseHeaderOverrides.CacheControl = "no-store";
 
         return new Uri(linkClient.GetPreSignedURL(request));
     }

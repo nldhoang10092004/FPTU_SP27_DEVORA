@@ -38,6 +38,7 @@ public class S3ObjectStorageTests(StorageServer storageServer) : IClassFixture<S
         Assert.Equal(HttpStatusCode.OK, responseInTime.StatusCode);
         Assert.Equal(Content, await responseInTime.Content.ReadAsStringAsync());
         Assert.Equal("attachment", responseInTime.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.True(responseInTime.Headers.CacheControl?.NoStore);
         Assert.Equal(HttpStatusCode.Forbidden, responseTooLate.StatusCode);
     }
 
