@@ -10,15 +10,17 @@ Requires the .NET 10 SDK or newer.
 # Once: store your own connection string outside the repository
 dotnet user-secrets set "ConnectionStrings:DevoraDb" "Host=<host>;Port=5432;Database=devora;Username=<user>;Password=<password>;SSL Mode=Require" --project be/src/Devora.Api
 
-# Once: create your own key for encrypted database fields (32 random bytes, Base64)
-$bytes = New-Object byte[] 32
-[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
-dotnet user-secrets set "FieldEncryption:Key" ([Convert]::ToBase64String($bytes)) --project be/src/Devora.Api
+# Once: create your own random keys (32 bytes, Base64) for encrypted database fields and for access tokens
+foreach ($name in "FieldEncryption:Key", "Authentication:SigningKey") {
+    $bytes = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    dotnet user-secrets set $name ([Convert]::ToBase64String($bytes)) --project be/src/Devora.Api
+}
 
 dotnet run --project be/src/Devora.Api --launch-profile http
 ```
 
-The API does not start without `FieldEncryption:Key`. Data encrypted with one key cannot be read with another key, so keep the key of a shared environment in a safe place.
+The API does not start without these two keys. Data encrypted with one key cannot be read with another key, so keep the key of a shared environment in a safe place.
 
 The API listens on `http://localhost:5273`:
 
@@ -26,6 +28,7 @@ The API listens on `http://localhost:5273`:
 |---|---|
 | `GET /health/live` | The process is running (does not check the database) |
 | `GET /health/ready` | The API can reach the database (503 if it cannot) |
+| `POST /api/auth/sign-in`, `/refresh`, `/sign-out`, `/sign-out-all` | Sessions: JWT access token (15 minutes) and rotating refresh token (30 days) |
 | `GET /api/categories` | Sample vertical slice |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 
@@ -65,6 +68,9 @@ Copy the `Categories` slice; each layer has one folder per feature:
 - **Saving:** repositories only add or change entities. The service saves through `IUnitOfWork`, and opens a transaction when it locks rows or saves more than once.
 - **Audit:** call `IAuditWriter.Write(...)` **before** saving, so that the event is stored in the same transaction as the business change.
 - **Encrypted fields:** columns ending in `_enc` are written and read with `IFieldEncryptor`.
+- **Authorization:** protect endpoints with `[Authorize(Policy = AuthorizationPolicies.Seller)]` (or `Buyer`, `Admin`). Read the user from `ICurrentUser`, never from request data, and check in the service that the record belongs to that user.
+- **Sessions:** create and revoke sessions only through `ISessionManager`. Lock rows in the order user, session, refresh token.
+- **Expected errors:** throw a `BusinessException` with a stable code. The API returns it as ProblemDetails with `code`, and the clients translate the code.
 - **Errors:** let unexpected exceptions propagate. The API returns ProblemDetails with a `traceId`; use it to find the full error in the logs.
 - **Logging:** inject `ILogger<T>` and use message templates (`"Order {OrderId} created"`). Never log connection strings, tokens or passwords.
 - **CORS:** allowed web origins are in `Cors:AllowedOrigins`.
