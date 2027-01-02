@@ -6,7 +6,8 @@ namespace Devora.Api.Extensions;
 
 public static class HealthCheckExtensions
 {
-    private const string ReadyTag = "ready";
+    /// <summary>Marks the checks that belong to /health/ready.</summary>
+    public const string ReadyTag = "ready";
 
     public static IServiceCollection AddApiHealthChecks(this IServiceCollection services)
     {
@@ -25,7 +26,8 @@ public static class HealthCheckExtensions
             ResponseWriter = WriteJsonAsync
         }).AllowAnonymous();
 
-        // Ready: the API can serve requests, which requires the database.
+        // Ready: the API can serve requests, which requires the database. Without the malware scanner the status is
+        // "Degraded" but still 200, because only new uploads have to wait.
         endpoints.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains(ReadyTag),

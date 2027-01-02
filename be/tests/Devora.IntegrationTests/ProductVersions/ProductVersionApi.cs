@@ -119,6 +119,11 @@ public sealed class ProductVersionApi : IDisposable
         return Assert.Single(versions ?? []);
     }
 
+    public Task<HttpResponseMessage> GetReadinessAsync()
+    {
+        return client.GetAsync("health/ready");
+    }
+
     public async Task ScanAsync(Guid fileId)
     {
         using var scope = api.Services.CreateScope();

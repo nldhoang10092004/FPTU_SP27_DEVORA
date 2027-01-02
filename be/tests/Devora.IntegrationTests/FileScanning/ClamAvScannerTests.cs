@@ -41,9 +41,11 @@ public class ClamAvScannerTests : IAsyncLifetime
             Port = container.GetMappedPublicPort(ClamAvPort)
         }));
 
+        var isAvailable = await scanner.IsAvailableAsync(CancellationToken.None);
         var cleanVerdict = await ScanAsync(scanner, "synthetic clean file");
         var eicarVerdict = await ScanAsync(scanner, CreateEicarTestFile());
 
+        Assert.True(isAvailable);
         Assert.False(cleanVerdict.IsInfected);
         Assert.True(eicarVerdict.IsInfected);
         Assert.Contains("eicar", eicarVerdict.Signature, StringComparison.OrdinalIgnoreCase);

@@ -2,12 +2,14 @@ using Devora.Api.BackgroundJobs;
 using Devora.Services.FileScanning;
 using Hangfire;
 using Hangfire.PostgreSql;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Devora.Api.Extensions;
 
 public static class BackgroundJobExtensions
 {
     private const string ForgottenFilesJobId = "reschedule-forgotten-file-scans";
+    private const string MalwareScannerCheckName = "malware-scanner";
     private const string EveryTenMinutes = "*/10 * * * *";
     private static readonly TimeSpan QueuePollInterval = TimeSpan.FromSeconds(5);
 
@@ -36,6 +38,11 @@ public static class BackgroundJobExtensions
                 storageOptions));
         services.AddHangfireServer();
         services.AddScoped<IFileScanScheduler, HangfireFileScanScheduler>();
+        services.AddHealthChecks()
+            .AddCheck<MalwareScannerHealthCheck>(
+                MalwareScannerCheckName,
+                failureStatus: HealthStatus.Degraded,
+                tags: [HealthCheckExtensions.ReadyTag]);
 
         return services;
     }

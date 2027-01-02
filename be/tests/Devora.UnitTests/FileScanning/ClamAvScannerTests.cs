@@ -57,6 +57,7 @@ public class ClamAvScannerTests
         }
 
         await Assert.ThrowsAsync<MalwareScanException>(() => ScanAsync(unusedPort, [1, 2, 3]));
+        Assert.False(await CreateScanner(unusedPort, timeoutSeconds: 30).IsAvailableAsync(CancellationToken.None));
     }
 
     [Fact]
@@ -71,14 +72,17 @@ public class ClamAvScannerTests
 
     private static Task<MalwareScanVerdict> ScanAsync(int port, byte[] content, int timeoutSeconds = 30)
     {
-        var scanner = new ClamAvScanner(Options.Create(new ClamAvOptions
+        return CreateScanner(port, timeoutSeconds).ScanAsync(new MemoryStream(content), CancellationToken.None);
+    }
+
+    private static ClamAvScanner CreateScanner(int port, int timeoutSeconds)
+    {
+        return new ClamAvScanner(Options.Create(new ClamAvOptions
         {
             Host = "127.0.0.1",
             Port = port,
             TimeoutSeconds = timeoutSeconds
         }));
-
-        return scanner.ScanAsync(new MemoryStream(content), CancellationToken.None);
     }
 
     /// <summary>Speaks the INSTREAM protocol for one connection and gives a fixed answer.</summary>

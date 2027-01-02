@@ -15,10 +15,13 @@ public class ClamAvScanner(IOptions<ClamAvOptions> options) : IMalwareScanner
     private const int LengthPrefixSize = 4;
     private const int MaxResponseSize = 4096;
 
+    private const string AvailableResponse = "PONG";
     private const string CleanResponse = "stream: OK";
     private const string ResponsePrefix = "stream: ";
     private const string InfectedSuffix = " FOUND";
 
+    private static readonly TimeSpan AvailabilityTimeout = TimeSpan.FromSeconds(3);
+    private static readonly byte[] PingCommand = "zPING\0"u8.ToArray();
     private static readonly byte[] StartCommand = "zINSTREAM\0"u8.ToArray();
     private static readonly byte[] EndOfFile = new byte[LengthPrefixSize];
 
@@ -47,6 +50,32 @@ public class ClamAvScanner(IOptions<ClamAvOptions> options) : IMalwareScanner
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             throw new MalwareScanException("ClamAV did not finish in time.", exception);
+        }
+    }
+
+    public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(AvailabilityTimeout);
+
+        try
+        {
+            using var tcpClient = new TcpClient();
+            await tcpClient.ConnectAsync(options.Value.Host, options.Value.Port, timeout.Token);
+            await using var connection = tcpClient.GetStream();
+
+            await connection.WriteAsync(PingCommand, timeout.Token);
+            var response = await ReadResponseAsync(connection, timeout.Token);
+
+            return response == AvailableResponse;
+        }
+        catch (Exception exception) when (exception is SocketException or IOException)
+        {
+            return false;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return false;
         }
     }
 

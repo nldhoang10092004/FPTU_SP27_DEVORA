@@ -1,3 +1,4 @@
+using System.Net;
 using Devora.IntegrationTests.Infrastructure;
 using Devora.Services.FileScanning;
 using Devora.Services.ProductVersions;
@@ -142,6 +143,21 @@ public sealed class ScanVersionTests(DevoraApiFactory factory) : IDisposable
         var status = await WaitForScanAsync(apiWithJobs, productId);
 
         Assert.Equal(ProductVersionStatuses.Ready, status);
+    }
+
+    [Theory]
+    [InlineData(false, "Healthy")]
+    [InlineData(true, "Degraded")]
+    public async Task Readiness_shows_the_scanner_without_stopping_the_api(bool isOffline, string expectedStatus)
+    {
+        using var apiWithJobs = new ProductVersionApi(factory, runBackgroundJobs: true);
+        apiWithJobs.Scanner.IsOffline = isOffline;
+
+        var response = await apiWithJobs.GetReadinessAsync();
+
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains($"\"malware-scanner\":\"{expectedStatus}\"", body);
     }
 
     // A parallel job may find the original object already moved. Hangfire repeats such a job later.
