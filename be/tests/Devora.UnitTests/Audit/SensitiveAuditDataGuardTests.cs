@@ -15,6 +15,8 @@ public class SensitiveAuditDataGuardTests
     [InlineData("""{"emailOTPCode":"123456"}""")]
     [InlineData("""{"OTPValue":"123456"}""")]
     [InlineData("""{"emailotp":"123456"}""")]
+    [InlineData("""{"emailotpcode":"123456"}""")]
+    [InlineData("""{"request":{"items":[{"EMAILOTPCODE":"123456"}]}}""")]
     [InlineData("""{"otp2":"123456"}""")]
     [InlineData("""{"request":{"items":[{"reset_otp":"123456"}]}}""")]
     [InlineData("""{"id_number":"x"}""")]
