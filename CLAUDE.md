@@ -175,6 +175,8 @@ Dàn ý thường dùng (~45 phút, demo 20–25 phút): Intro → Project manag
 - Dữ liệu test do AI tạo phải gắn nhãn **synthetic**, tách khỏi dữ liệu thật.
 - Giữ ID nhất quán giữa Jira, R3 (UC/FR/BR), R4 (diagram) và R5 (test case).
 - Khi chưa chắc quy định của trường/GVHD, nói rõ là cần xác nhận thay vì khẳng định.
+- **Đồng bộ source trước khi chạy:** trước khi bắt đầu một việc (sửa file, build/test, review, tạo PR), `git fetch origin` rồi lấy bản mới nhất. Việc mới thì tách nhánh từ `origin/main`; nhánh đang làm thì pull nhánh đó và merge `origin/main` vào, xử lý hết conflict rồi mới làm tiếp. Fetch lại lần nữa ngay trước khi push / tạo PR; nếu `main` đã có commit mới thì merge và chạy lại test trước. Dùng merge, không rebase nhánh đã push (rebase cần force push, hook chặn). Còn thay đổi chưa commit của người khác thì không ghi đè, hãy hỏi lại.
+- **Kiểm tra comment mới trước khi push / trả lời comment:** ngay trước khi push lên nhánh đã có PR hoặc trả lời comment, đọc lại toàn bộ PR (comment chung, review, comment theo dòng) và commit mới trên nhánh remote. Có comment hoặc commit mới từ lần đọc trước thì xử lý chúng trước, rồi mới push / trả lời; không trả lời dựa trên bản đã đọc cũ.
 
 ## 6. Việc cần xác nhận với GVHD
 - Template chính thức R1–R7, FLM, rubric, lịch các buổi review/progress.

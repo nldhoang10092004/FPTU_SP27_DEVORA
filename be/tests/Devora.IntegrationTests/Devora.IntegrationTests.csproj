@@ -23,6 +23,7 @@
   <!-- The test database is created from the same file as the shared database (database first). -->
   <ItemGroup>
     <None Include="..\..\..\docs\db\schema.sql" Link="schema.sql" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\deploy\clamav\clamd.conf" Link="clamd.conf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -27,8 +27,9 @@ The API listens on `http://localhost:5273`:
 | Endpoint | Purpose |
 |---|---|
 | `GET /health/live` | The process is running (does not check the database) |
-| `GET /health/ready` | The API can reach the database (503 if it cannot) |
+| `GET /health/ready` | The API can reach the database (503 if it cannot). With background jobs on, it also shows the malware scanner (`Degraded`, still 200, if it is offline) |
 | `POST /api/auth/sign-in`, `/refresh`, `/sign-out`, `/sign-out-all` | Sessions: JWT access token (15 minutes) and rotating refresh token (30 days) |
+| `GET`, `POST /api/seller/products/{productId}/versions` | Upload a product version (multipart form) and read the scan status |
 | `GET /api/categories` | Sample vertical slice |
 | `GET /openapi/v1.json` | OpenAPI document (Development only) |
 
@@ -61,6 +62,22 @@ dotnet user-secrets set "Storage:SecretKey" "<secret key>" --project be/src/Devo
 - The **public** area holds covers, gallery images and avatars. The **private** area holds deliverables and identity documents.
 - Check an image with `IImageValidator` first, create the key with `StorageKey.Create(...)`, then upload through `IObjectStorage`. Never use the file name of the user as a path.
 - The API starts without these settings; the first use of the storage fails if they are missing.
+
+## Background jobs and malware scans
+
+Uploaded deliverables are scanned by ClamAV in a Hangfire job. Jobs are **off** on developer machines by default: uploads work, but files stay `PENDING`. To turn them on:
+
+1. Start ClamAV with the compose file above.
+2. Use your own Hangfire schema, created once by the database owner with `docs/db/hangfire-schemas.sql`:
+
+```powershell
+dotnet user-secrets set "BackgroundJobs:Enabled" "true" --project be/src/Devora.Api
+dotnet user-secrets set "BackgroundJobs:SchemaName" "hangfire_<your name>" --project be/src/Devora.Api
+```
+
+- Only a clear "clean" answer makes a file `CLEAN`. If the scanner is offline or unclear, the scan is repeated after 1, 2, 4, 8 and 16 minutes; then the file gets the status `ERROR` and stays blocked.
+- A job can run more than once. Write every job so that a repeated run changes nothing. When a job must follow a database change, queue it before the commit and let it check the saved state under the row lock.
+- The Hangfire dashboard is not mapped, so it is not reachable.
 
 ## Layers
 

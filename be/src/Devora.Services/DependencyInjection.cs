@@ -1,7 +1,9 @@
 using Devora.Services.Audit;
 using Devora.Services.Authentication;
 using Devora.Services.Categories;
+using Devora.Services.FileScanning;
 using Devora.Services.Images;
+using Devora.Services.ProductVersions;
 using Devora.Services.Security;
 using Devora.Services.Storage;
 using Microsoft.Extensions.Configuration;
@@ -24,6 +26,7 @@ public static class DependencyInjection
         services.AddSingleton<IImageValidator, ImageValidator>();
         services.AddScoped<IAuditWriter, AuditWriter>();
         services.AddScoped<ICategoryService, CategoryService>();
+        services.AddProductVersions(configuration);
 
         return services;
     }
@@ -60,5 +63,15 @@ public static class DependencyInjection
         services.AddOptions<StorageOptions>()
             .Bind(configuration.GetSection(StorageOptions.SectionName));
         services.AddSingleton<IObjectStorage, S3ObjectStorage>();
+    }
+
+    private static void AddProductVersions(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<ClamAvOptions>(configuration.GetSection(ClamAvOptions.SectionName));
+        services.AddSingleton<IMalwareScanner, ClamAvScanner>();
+        services.AddScoped<IFileScanService, FileScanService>();
+        services.AddScoped<IVersionFileStore, VersionFileStore>();
+        services.AddScoped<IProductVersionService, ProductVersionService>();
+        services.AddScoped<IProductVersionStatusUpdater, ProductVersionStatusUpdater>();
     }
 }

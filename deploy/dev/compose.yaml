@@ -31,5 +31,15 @@ services:
       - ../storage/create-buckets.sh:/create-buckets.sh:ro
     entrypoint: ["/bin/sh", "/create-buckets.sh"]
 
+  # Needs about 2 GB of memory and some minutes for its first start.
+  clamav:
+    image: clamav/clamav:1.5.5
+    ports:
+      - "127.0.0.1:3310:3310"
+    volumes:
+      - ../clamav/clamd.conf:/etc/clamav/clamd.conf:ro
+      - clamav-signatures:/var/lib/clamav
+
 volumes:
+  clamav-signatures:
   storage-data:

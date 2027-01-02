@@ -30,6 +30,9 @@ public class DevoraApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("FieldEncryption:Key", CreateRandomKey());
         builder.UseSetting("Authentication:SigningKey", CreateRandomKey());
 
+        // Tests run background work themselves, so that they do not depend on timing.
+        builder.UseSetting("BackgroundJobs:Enabled", "false");
+
         builder.ConfigureTestServices(services => services
             .AddControllers()
             .AddApplicationPart(typeof(RoleCheckController).Assembly));
