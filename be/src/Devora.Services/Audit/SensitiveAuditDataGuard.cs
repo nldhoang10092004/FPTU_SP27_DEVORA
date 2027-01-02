@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Devora.Services.Audit;
 
@@ -6,19 +7,18 @@ namespace Devora.Services.Audit;
 /// Rejects audit data that has a field named like a secret. It checks names, not values:
 /// callers are still responsible for not putting a secret into a field with a harmless name.
 /// </summary>
-public static class SensitiveAuditDataGuard
+public static partial class SensitiveAuditDataGuard
 {
     private static readonly string[] ForbiddenNameParts =
     [
         "password",
         "token",
         "secret",
-        "otpcode",
         "idnumber",
         "identitynumber"
     ];
 
-    private const string OtpFieldName = "otp";
+    private const string OtpWord = "otp";
 
     public static void EnsureNoSensitiveFields(JsonNode? node)
     {
@@ -46,7 +46,7 @@ public static class SensitiveAuditDataGuard
             .Replace("-", string.Empty)
             .ToLowerInvariant();
 
-        var isForbidden = normalizedName == OtpFieldName
+        var isForbidden = ContainsOtpWord(fieldName)
             || ForbiddenNameParts.Any(forbiddenPart => normalizedName.Contains(forbiddenPart));
 
         if (isForbidden)
@@ -54,4 +54,17 @@ public static class SensitiveAuditDataGuard
             throw new ArgumentException($"The field '{fieldName}' must not be written to the audit log.");
         }
     }
+
+    // "otp" is too short to search in the whole name: "footprint" is harmless, "emailOtp" and "reset_otp" are not.
+    private static bool ContainsOtpWord(string fieldName)
+    {
+        return WordPattern()
+            .Matches(fieldName)
+            .Select(match => match.Value.ToLowerInvariant())
+            .Any(word => word.StartsWith(OtpWord, StringComparison.Ordinal) || word.EndsWith(OtpWord, StringComparison.Ordinal));
+    }
+
+    // Splits camelCase, PascalCase and names with separators: "emailOTPCode" gives "email", "OTP" and "Code".
+    [GeneratedRegex("[A-Z]+(?![a-z])|[A-Z]?[a-z]+")]
+    private static partial Regex WordPattern();
 }

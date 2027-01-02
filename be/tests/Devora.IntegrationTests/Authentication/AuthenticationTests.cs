@@ -167,6 +167,22 @@ public class AuthenticationTests(DevoraApiFactory factory)
     }
 
     [Fact]
+    public async Task Removed_role_stops_working_before_the_access_token_expires()
+    {
+        var user = await TestUsers.CreateAsync(factory, RoleNames.Admin, RoleNames.Buyer);
+        var tokens = await SignInAsync(user.Username);
+        Assert.Equal(HttpStatusCode.NoContent, await GetStatusAsync("admin", tokens.AccessToken));
+
+        await RemoveRoleAsync(user.Id, RoleNames.Admin);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await GetStatusAsync("admin", tokens.AccessToken));
+
+        var newTokens = await ReadTokensAsync(await RefreshAsync(tokens.RefreshToken));
+        Assert.Equal(HttpStatusCode.Forbidden, await GetStatusAsync("admin", newTokens.AccessToken));
+        Assert.Equal(HttpStatusCode.NoContent, await GetStatusAsync("buyer", newTokens.AccessToken));
+    }
+
+    [Fact]
     public async Task Missing_token_and_wrong_role_are_returned_as_problem_details()
     {
         var user = await TestUsers.CreateAsync(factory, RoleNames.Buyer);
@@ -251,6 +267,16 @@ public class AuthenticationTests(DevoraApiFactory factory)
 
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(expectedCode, problem.GetProperty("code").GetString());
+    }
+
+    private async Task RemoveRoleAsync(Guid userId, string roleName)
+    {
+        using var scope = factory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<DevoraDbContext>();
+
+        await dbContext.UserRoles
+            .Where(userRole => userRole.UserId == userId && userRole.Role.Name == roleName)
+            .ExecuteDeleteAsync();
     }
 
     private async Task SetStatusAsync(Guid userId, string status)
